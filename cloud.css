@@ -1,0 +1,13 @@
+.cloudTop{background:var(--tint);color:var(--green);font-size:.875rem;flex:none;gap:7px;min-height:40px;padding:8px 11px}
+.cloudTop .ico{width:20px;height:20px}
+.cloudTop[data-state="local"]{background:var(--soft);color:var(--muted)}
+.cloudTop:is([data-state="waiting"],[data-state="conflict"],[data-state="edit"],[data-state="offline"],[data-state="network"]){background:var(--warm);color:var(--orange)}
+.cloudTop:is([data-state="denied"],[data-state="invalid"],[data-state="storage"],[data-state="setup"],[data-state="login"]){background:var(--danger);color:var(--red)}
+.cloudTop[data-state="synced"]:after{content:"";border-right:2px solid currentColor;border-bottom:2px solid currentColor;width:5px;height:9px;transform:rotate(45deg);margin:-4px 2px 0}
+.coachNote{margin-top:16px;border-inline-start:4px solid var(--green)}
+#cloudJournal .between{gap:12px;flex-wrap:wrap}
+#cloudJournal .between div{flex:1;min-width:145px}
+#authHint:empty{display:none}
+@media(min-width:781px) and (max-width:1070px){.cloudTop span{display:none}.cloudTop{padding:9px}}
+@media(max-width:780px){.cloudTop{max-width:158px;font-size:.81rem;padding:8px}.cloudTop:not([hidden])+#calendar{display:none}}
+@media(max-width:360px){.cloudTop span{display:none}.cloudTop{width:42px;padding:8px}}

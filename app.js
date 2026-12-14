@@ -16,12 +16,31 @@ let db=blank(),writeOK=true,lastRaw=null;
 function issue(msg){$('#alert').hidden=false;$('#alert').textContent=msg}
 try{lastRaw=localStorage.getItem(storageKey);if(lastRaw){const old=JSON.parse(lastRaw);if(old.format!=='ritm-1')throw Error();db=old}}
 catch{writeOK=false;issue('Браузер не открыл хранилище. Изменения останутся в этой вкладке. Скачай копию из журнала.')}
-function save(){
+let afterLocalSave=()=>{};
+window.addEventListener('storage',e=>{
+ if(e.key!==storageKey||e.newValue===lastRaw||!writeOK)return;
+ // A login link may open a second tab. Never write a stale copy back.
+ const awaitingLogin=$('#modal').open&&$('#awaitingLogin');
+ if(e.newValue&&lastRaw&&!pendingImport&&!db.edit&&!document.activeElement?.matches('input,textarea,select')&&(!$('#modal').open||awaitingLogin)){
+  try{
+   const current=localStorage.getItem(storageKey);
+   if(current===lastRaw)return;
+   const next=JSON.parse(current);
+   if(next.format==='ritm-1'&&(JSON.stringify(db)===lastRaw||!Object.values(db.drafts).some(changed))){
+    if(awaitingLogin&&next.cloud?.enabled)closeModal();
+    db=next;lastRaw=current;render();window.dispatchEvent(new Event('ritm-reloaded'));return
+   }
+  }catch{}
+ }
+ writeOK=false;issue('Другая вкладка обновила дневник. Перед продолжением обнови страницу. Несохранённые данные можно скачать из журнала.')
+});
+function save(pushChanges=true){
  if(!writeOK)return false;
  try{if(localStorage.getItem(storageKey)!==lastRaw){writeOK=false;issue('Другая вкладка изменила дневник. Сохрани копию текущей вкладки и обнови страницу.');return false}
- const raw=JSON.stringify(db);localStorage.setItem(storageKey,raw);lastRaw=raw;return true}
+ const raw=JSON.stringify(db);localStorage.setItem(storageKey,raw);lastRaw=raw;if(pushChanges)queueMicrotask(afterLocalSave);return true}
  catch{writeOK=false;issue('Не удалось записать данные в браузер. До закрытия вкладки скачай копию в журнале.');return false}
 }
+let paintCloud=()=>{};
 let page=0,metric='pull',timerEnd=0,notifyId=0;
 function notify(msg){const el=$('#toast');el.textContent=msg;el.hidden=false;clearTimeout(notifyId);notifyId=setTimeout(()=>el.hidden=true,3200)}
 const btn=(text,action,cl='secondary',more='')=>`<button class="${cl}" data-act="${action}" ${more}>${text}</button>`;
@@ -30,6 +49,12 @@ const img=(key,alt,cl='thumb')=>`<img class="${cl}" src="data:image/webp;base64,
 const title=(key,label)=>`<div class="title">${icon(key)}<h2>${label}</h2></div>`;
 const labelDay=d=>'День '+days[d][0];
 const tabs=sel=>days.map(([day,weekday],i)=>`<button data-day="${i}" class="${sel===i?'active':''}" aria-pressed="${sel===i}">День ${day}<span>${weekday}</span></button>`).join('');
+function coachTarget(id){return db.cloud?.enabled?db.cloud.plan?.targets?.[id]:null}
+function coachNote(){
+ const plan=db.cloud?.enabled&&db.cloud.plan;
+ if(!plan?.message)return '';
+ return `<section class="card pad coachNote"><h3>Подсказка к тренировкам</h3><div class="space logtext">${esc(plan.message)}</div></section>`
+}
 const newDraft=day=>({date:today(),day,phase:db.phase,quick:false,sets:{},checks:{},before:null,after:null,morning:null,stop:false,cardio:'',pulse:'',distance:'',resistance:'',note:''});
 function draft(){if(db.edit)return db.edit;return db.drafts[db.day]??=newDraft(db.day)}
 const ids=d=>days[d.day][3].slice(0,d.quick?4:6);
@@ -74,7 +99,7 @@ function panel(d){
 }
 function routine(k,name,time,list,active=false,d=null){
  const completed=list.filter((_,i)=>d?.checks[k+i]).length;
- return `<details class="card routine" id="${k}"><summary><span class="symbol">${icon(k==='prep'?'pulse':'heart')}</span><div class="detail"><h3>${name}</h3><div class="sub">${time} · ${active?`<span id="${k}Count">${completed} из ${list.length}</span>`:list.length+' движений'}</div></div>${chev}</summary><div class="rlist">${list.map(([n,v,t,pic],i)=>`<div class="move"><label>${active?`<input type="checkbox" data-move="${k}${i}" ${d.checks[k+i]?'checked':''}>`:''}<span><b>${n}</b> · ${v}<span class="sub block">${t}</span></span></label>${pic?btn(img(pic,n,'tiny'),'showMove','plain',`data-key="${k}" data-i="${i}"`):''}</div>`).join('')}</div></details>`
+ return `<details class="card routine" id="${k}" ${active?'open':''}><summary><span class="symbol">${icon(k==='prep'?'pulse':'heart')}</span><div class="detail"><h3>${name}</h3><div class="sub">${time} · ${active?`<span id="${k}Count">${completed} из ${list.length}</span>`:list.length+' движений'}</div></div>${chev}</summary><div class="rlist">${list.map(([n,v,t,pic],i)=>`<div class="move"><label>${active?`<input type="checkbox" data-move="${k}${i}" ${d.checks[k+i]?'checked':''}>`:''}<span><b>${n}</b> · ${v}<span class="sub block">${t}</span></span></label>${pic?btn(img(pic,n,'tiny'),'showMove','plain',`data-key="${k}" data-i="${i}"`):''}</div>`).join('')}</div></details>`
 }
 function hero(d,paused=false){
  const v=count(d),g=goal(d),sec=days[d.day],pl=phases[d.phase];
@@ -88,13 +113,14 @@ function hero(d,paused=false){
 function exerciseCard(d,id,j,active){
  const [name,pic,range,w,start,tag,how,cue,unit]=exercises[id], n=rounds(d,j);
  const [prev,last]=previous(id,d),marked=done(d,id).length;
- return `<details class="card exercise" data-ex="${id}" ${active&&j===0&&marked<n?'open':''}>
- <summary>${img(pic,name)}<div class="flex"><h3>${name}</h3><div class="sub">${tag}</div><div class="tags"><span class="pill">${n} × ${reps(id)}</span><span class="pill grey">${start}</span></div></div>${active?`<span class="exnum" id="ex-${id}">${marked}/${n}</span>`:''}${chev}</summary>
- <div class="exbody">${prev?`<div class="historyline"><strong>Ранее</strong> · ${esc(prev)}</div>`:''}
+ const target=coachTarget(id);
+ return `<details class="card exercise" data-ex="${id}" ${active?'open':''}>
+ <summary>${img(pic,name)}<div class="flex"><h3>${name}</h3><div class="sub">${tag}</div><div class="tags"><span class="pill">${n} × ${target?.reps?esc(target.reps)+(side(id)?" / стор.":""):reps(id)}</span><span class="pill grey">${target?.kg!=null?show(target.kg)+" кг":start}</span></div></div>${active?`<span class="exnum" id="ex-${id}">${marked}/${n}</span>`:''}${chev}</summary>
+ <div class="exbody">${target?.note?`<div class="note smallspace">${esc(target.note)}</div>`:''}${prev?`<div class="historyline"><strong>Ранее</strong> · ${esc(prev)}</div>`:''}
  ${active?`<div class="set head"><span>№</span><span>${unit==='гантель'?'кг / шт.':unit==='блины'?'кг доп.':'кг'}</span><span>Повторы</span><span>Запас</span><span>Готово</span></div>
  ${Array.from({length:n},(_,i)=>{
- const s=rows(d,id)[i]||{},weight=last?.w??w;
- return `<div class="set ${s.done?'done':''}" data-row="${id}:${i}"><span class="index">${i+1}</span>${['w','r','rir'].map((key,z)=>`<input type="text" inputmode="${z===0?'decimal':'numeric'}" autocomplete="off" maxlength="6" aria-label="${name}, подход ${i+1}, ${['кг','повторы','запас'][z]}" data-cell="${id}:${i}:${key}" placeholder="${[unit==='кор'?'—':show(weight),range,d.phase===0?'3–4':'2–3'][z]}" value="${esc(s[key]??'')}" ${unit==='кор'&&!z?'disabled':''}>`).join('')}${btn(icon('check'),'done','',`data-id="${id}" data-i="${i}" aria-label="Отметить подход ${i+1}, ${name}" aria-pressed="${!!s.done}"`)}</div>`
+ const s=rows(d,id)[i]||{},weight=target?.kg??last?.w??w;
+ return `<div class="set ${s.done?'done':''}" data-row="${id}:${i}"><span class="index">${i+1}</span>${['w','r','rir'].map((key,z)=>`<input type="text" inputmode="${z===0?'decimal':'numeric'}" autocomplete="off" maxlength="6" aria-label="${name}, подход ${i+1}, ${['кг','повторы','запас'][z]}" data-cell="${id}:${i}:${key}" placeholder="${[unit==='кор'?'—':show(weight),target?.reps||range,d.phase===0?'3–4':'2–3'][z]}" value="${esc(s[key]??'')}" ${unit==='кор'&&!z?'disabled':''}>`).join('')}${btn(icon('check'),'done','',`data-id="${id}" data-i="${i}" aria-label="Отметить подход ${i+1}, ${name}" aria-pressed="${!!s.done}"`)}</div>`
  }).join('')}
  <div class="between">${btn(icon('pic')+'Техника','tech','link',`data-id="${id}"`)}${btn(icon('rest')+'90 с','rest','link','data-time="90"')}${btn('Повторить вес','repeat','link',`data-id="${id}" ${unit==='кор'?'hidden':''}`)}</div>
  <p class="mini">${side(id)?'Повторы на каждую сторону. ':''}${unit==='гантель'?'Килограммы одной гантели. ':unit==='блины'?'Пустой гриф = 0 кг. ':''}Запас — сколько ещё чистых повторов осталось.</p>`:
@@ -113,7 +139,7 @@ function phasesCard(){
 const routines={prep,ending,am:[ending[3],prep[1],prep[2],prep[3]],pm:[ending[1],ending[2],ending[3]]};
 function plan(){
  const d=newDraft(db.day);
- return hero(d,true)+`<div class="grid"><div class="stack">${routine('prep','Разминка','8–10 мин',prep)}${exerciseList(d,false)}${routine('ending','Заминка','5 мин',ending)}</div><div class="stack">${phasesCard()}${planRules()}<div class="card pad"><h2>Кардио и ходьба</h2><p class="space">После разрешения врача наращивай объём постепенно. При умеренной нагрузке можно разговаривать, но петь трудно. Долгосрочный ориентир — 150 минут в неделю, включая быструю ходьбу.</p><p>Сравнивай дистанцию на одном эллипсе при одинаковом времени, сопротивлении и похожем пульсе. Фиксированной цели по пульсу нет.</p></div>
+ return hero(d,true)+coachNote()+`<div class="grid"><div class="stack">${routine('prep','Разминка','8–10 мин',prep)}${exerciseList(d,false)}${routine('ending','Заминка','5 мин',ending)}</div><div class="stack">${phasesCard()}${planRules()}<div class="card pad"><h2>Кардио и ходьба</h2><p class="space">После разрешения врача наращивай объём постепенно. При умеренной нагрузке можно разговаривать, но петь трудно. Долгосрочный ориентир — 150 минут в неделю, включая быструю ходьбу.</p><p>Сравнивай дистанцию на одном эллипсе при одинаковом времени, сопротивлении и похожем пульсе. Фиксированной цели по пульсу нет.</p></div>
  <h2>Дома · по желанию</h2>${routine('am','Утро','5 мин',routines.am)}${routine('pm','Вечер','4 мин',routines.pm)}</div></div>`
 }
 function metricInput(d,key,label,ph='',mode='decimal'){
@@ -129,7 +155,7 @@ function training(){
  const d=draft();
 
  const recent=ordered(db.sessions).find(s=>s.id!==d.id&&s.date<=d.date&&count(s)>0);
- return hero(d)+`<div class="grid"><div class="stack">
+ return hero(d)+coachNote()+`<div class="grid"><div class="stack">
  ${routine('prep','Разминка','8–10 мин',prep,true,d)}
  <div class="between heading"><h2>Силовая часть</h2>${btn(icon('rest')+'Таймер','timer','tinted')}</div>
  <div class="muted">Чередуй упражнения в паре. Отдых после круга. Веса на карточках — пробные. Оставляй в запасе ${d.phase===0?'3–4':'2–3'} повтора.</div>
@@ -171,11 +197,12 @@ function logEntry(s,arch){
 function journal(){
  const sessions=ordered(db.sessions), archive=ordered(db.archive);
  return `<div class="page stack"><div class="between"><h1>Журнал</h1>${btn('Копия данных','backup','tinted')}</div>
+ <div id="cloudJournal" hidden></div>
  ${morningReminder()}
  ${sessions.map(s=>logEntry(s,false)).join('')||'<section class="card pad"><h3>Новый цикл</h3><p class="sub">Здесь будут завершённые занятия. Внесённые в зале подходы до завершения остаются в черновике своего дня.</p></section>'}
  ${archive.length?`<h2 class="heading">Из прежнего дневника</h2>${archive.map(s=>logEntry(s,true)).join('')}`:''}
- <section class="card pad stack">${title('lock','Хранение данных')}<p>Дневник хранится в этом браузере на этом устройстве. Страница не передаёт записи на сервер. У другого браузера будет отдельный журнал.</p>
- <p class="muted">После занятия скачивай копию в «Файлы». Очистка данных сайта, приватный режим или смена адреса могут привести к потере записей. JSON содержит личные сведения в открытом виде. Храни его в закрытой папке.</p>
+ <section class="card pad stack">${title('lock','Хранение данных')}<p>Черновики сохраняются на этом устройстве. Для переноса записей вручную скачай копию в JSON.</p>
+ <p class="muted">Очистка данных сайта, приватный режим или смена адреса могут привести к потере записей. JSON содержит личные сведения в открытом виде. Храни его в закрытой папке.</p>
  <div class="inline wrap">${btn('Скачать JSON','export','primary')+btn('Загрузить JSON','import','secondary')}</div></section></div>`
 }
 function trend(points,unit){
@@ -209,14 +236,16 @@ function progress(){
  <div class="sep"><h3>Эллипс</h3><div class="plot">${sessions.filter(s=>present(s.cardio)).slice(0,8).map(s=>`<div>${fmt(s.date)} · ${show(s.cardio)} мин · ${show(s.distance)} км · пульс ${show(s.pulse)} · уровень ${show(s.resistance)}</div>`).join('')||'<p class="sub">Результаты появятся после записи кардио.</p>'}</div></div></section></div>`
 }
 function render(top=false){
+ const collapsed=top?[]:$$('details:is(.exercise,.routine):not([open])').map(e=>e.id||e.dataset.ex);
  const open=top?[]:$$('details[open]').map(e=>e.id||e.dataset.ex).filter(Boolean);
  document.documentElement.classList.toggle('dark',db.dark);
  $('#theme').innerHTML=icon(db.dark?'sun':'moon');
  $('#calendar').textContent=asDate(today()).toLocaleDateString('ru-RU',{weekday:'short',day:'numeric',month:'long'});
  $('#nav').innerHTML=['Зал','План','Журнал','Прогресс'].map((t,i)=>`<button data-go="${i}" class="${i===page?'active':''}" ${i===page?'aria-current="page"':''}>${icon(['gym','plan','book','chart'][i])}${t}</button>`).join('');
  $('#root').innerHTML=[training,plan,journal,progress][page]();
+ if(page===2)paintCloud();
  if(top)window.scrollTo(0,0);
- else $$('details').forEach(e=>{if(open.includes(e.id||e.dataset.ex))e.open=true});
+ else $$('details').forEach(e=>{if(collapsed.includes(e.id||e.dataset.ex))e.open=false;else if(open.includes(e.id||e.dataset.ex))e.open=true});
 }
 function modal(name,body){
  const m=$('#modal');
@@ -332,7 +361,8 @@ function saveMeasure(kind,overwrite=false){
  db[kind]=db[kind].filter(w=>w.date!==date);db[kind].push({date,value});const ok=save();closeModal();render();notify(ok?'Записано':'Скачай копию до закрытия страницы')
 }
 function download(){
- const blob=new Blob([JSON.stringify(db,null,2)],{type:'application/json'});
+ const {cloud,...portable}=db;
+ const blob=new Blob([JSON.stringify(portable,null,2)],{type:'application/json'});
  const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='ritm-'+today()+'.json';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),20000)
 }
 const str=x=>typeof x==='string'&&x.length<=4000;
@@ -358,18 +388,14 @@ function validateBackup(data){
  if(!allowedDay(data.day)||!allowedDay(data.phase)||!Array.isArray(data.sessions)||!Array.isArray(data.walks)||!data.walks.every(w=>validDate(w.date)&&validNumber(w.value,0,1440,true)))throw Error();
  data.sessions.forEach(x=>validateSession(x));
  if(!data.drafts||typeof data.drafts!=='object'||Array.isArray(data.drafts))throw Error();
- for(const [key,d] of Object.entries(data.drafts)){if(!['0','1','2'].includes(key)||+key!==d.day)throw Error();validateSession(d,true)}
+ for(const [key,d] of Object.entries(data.drafts)){if(!['0','1','2'].includes(key)||+key!==d.day||d.id!==undefined)throw Error();validateSession(d,true)}
  return {sessions:data.sessions,archive,weights:data.weights,walks:data.walks}
 }
 let pendingImport=null;
 function mergeRecords(original,incoming,match){
  const r=original.slice();for(const x of incoming)if(!r.some(s=>match(s,x)))r.push(x);return r
 }
-$('#importer').addEventListener('change',async e=>{
- const file=e.target.files[0];if(!file)return;e.target.value='';
- try{
- if(file.size>15e6)throw Error();
- const input=JSON.parse(await file.text(),(k,v)=>{if(['__proto__','constructor','prototype'].includes(k))throw Error();return v});
+function prepareImport(input){
  const data=validateBackup(input),merged={...db};let sum=0;
  for(const k of Object.keys(data)){
  merged[k]=mergeRecords(db[k],data[k],(s,x)=>k==='sessions'||k==='archive'?(s.date===x.date&&s.day===x.day)||(s.id&&s.id===x.id):s.date===x.date);
@@ -382,10 +408,19 @@ $('#importer').addEventListener('change',async e=>{
   }
   if(!db.sessions.length&&!Object.values(db.drafts).some(changed)){merged.phase=input.phase;merged.day=input.day}
  }
- pendingImport=merged;
+ return {merged,sum}
+}
+$('#importer').addEventListener('change',async e=>{
+ const file=e.target.files[0];if(!file)return;e.target.value='';
+ try{
+ if(file.size>15e6)throw Error();
+ const input=JSON.parse(await file.text(),(k,v)=>{if(['__proto__','constructor','prototype'].includes(k))throw Error();return v});
+ const {sum}=prepareImport(input);
+ pendingImport=input;
  modal('Перенос записей',`<p>Новых записей, замеров и черновиков — ${sum}. Совпадения по дню и дате будут пропущены. Черновики добавятся только на свободные дни.</p>${btn('Добавить записи','merge','primary')+btn('Отмена','close','secondary')}`)
  }catch{pendingImport=null;modal('Файл не распознан','<p>Выбери JSON из «Ритма» или файл history.json из прежнего дневника. Текущие записи сохранены.</p>'+btn('Закрыть','close','secondary'))}
 });
+$('#modal').addEventListener('close',()=>{pendingImport=null});
 document.addEventListener('click',e=>{
  const b=e.target.closest('button');if(!b)return;
  const {act,go:target,day,score:sc,id,i,time,key,kind,date}=b.dataset;
@@ -402,7 +437,7 @@ document.addEventListener('click',e=>{
  case 'tech':{const [name,pic,,,start,tag,how,cue]=exercises[id];modal(name,`<div>${img(pic,name,'')}<strong>${tag} · ${start}</strong></div><p>${how}</p><p class="note">${cue}</p>`);break}
  case 'showMove':{const [n,v,t,p]=routines[key][i];modal(n,img(p,n,'')+`<p>${v}. ${t}</p>`);break}
  case 'repeat':{
- const d=draft(),a=rows(d,id),w=a.find(x=>x&&validNumber(x.w,0,999))?.w??previous(id,d)[1]?.w??exercises[id][3];
+ const d=draft(),a=rows(d,id),w=a.find(x=>x&&validNumber(x.w,0,999))?.w??coachTarget(id)?.kg??previous(id,d)[1]?.w??exercises[id][3];
  $$('[data-cell^="'+id+':"][data-cell$=":w"]').forEach(el=>{if(!el.value){const row=setAt(id,+el.dataset.cell.split(':')[1]);row.w=String(w);el.value=String(w)}});save();notify('Заполнены только пустые поля кг. Проверь вес.');break}
  case 'timer':modal('Отдых между кругами',`<div class="inline timeropts">${[60,90,120].map(v=>btn(v+' с','rest','tinted',`data-time="${v}"`)).join('')}</div>`);break;
  case 'rest':closeModal();startTimer(+time);break;
@@ -419,7 +454,7 @@ document.addEventListener('click',e=>{
  case 'backup':modal('Копия данных','<p>Файл JSON содержит личные записи. Храни его в закрытой папке. Импорт добавляет завершённые тренировки, архив и замеры без замены существующих.</p>'+btn('Скачать JSON','export','primary')+btn('Загрузить JSON','import','secondary'));break;
  case 'export':download();closeModal();break;
  case 'import':closeModal();$('#importer').click();break;
- case 'merge':if(pendingImport){db=pendingImport;pendingImport=null;const ok=save();closeModal();go(2);notify(ok?'Записи добавлены':'Скачай копию до закрытия страницы')}break
+ case 'merge':if(pendingImport){db=prepareImport(pendingImport).merged;pendingImport=null;const ok=save();closeModal();go(2);notify(ok?'Записи добавлены':'Скачай копию до закрытия страницы')}break
  }
 });
 function updateDay(){

@@ -14,3 +14,13 @@
 !/docs/index.html
 !/docs/sw.js
 !/docs/.nojekyll
+!/package.json
+!/package-lock.json
+!/supabase.public.json
+!/supabase.sql
+!/cloud.js
+!/cloud.css
+!/merge.js
+!/sync.js
+!/merge.test.mjs
+!/sync.test.mjs

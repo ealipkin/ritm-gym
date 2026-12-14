@@ -1,0 +1,14 @@
+{
+  "name": "ritm-gym",
+  "private": true,
+  "scripts": {
+    "build": "node build.mjs",
+    "test": "node test.mjs && node merge.test.mjs && node sync.test.mjs"
+  },
+  "dependencies": {
+    "@supabase/auth-js": "2.120.0"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2"
+  }
+}
