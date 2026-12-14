@@ -1,0 +1,16 @@
+*
+!/.gitignore
+!/README.md
+!/app.js
+!/program.js
+!/layout.html
+!/style.css
+!/build.mjs
+!/test.mjs
+!/worker.js
+!/assets/
+!/assets/*.webp
+!/docs/
+!/docs/index.html
+!/docs/sw.js
+!/docs/.nojekyll
