@@ -172,3 +172,98 @@ test('an owner can sign in, save, reconnect offline and restore the plan on a se
   assert.equal(second.run('db.weights[0].value'),77);
   assert.equal(second.run('draft().note'),'');assert.equal(writes,2)
 });
+
+// A returning device with a pending weight. Only the browser, Auth and HTTP are fakes.
+async function returningDevice({query='',linkAgeMin,firstError,missing=false,reject='',rotated=false,owner=session.user.id}={}){
+  const project='https://unit-test.invalid',site='https://ealipkin.github.io/ritm-gym/';
+  const local={...data(77),format:'ritm-1',day:0,phase:0,drafts:{},cloud:{enabled:true,project,owner:session.user.id}};
+  const cache=new Map([['ritm.gym.v1',JSON.stringify(local)]]),timers=new Set(),events={},ui={};
+  if(linkAgeMin!=null)cache.set('ritm.sync.request',String(Date.now()-linkAgeMin*60000));
+  const el=k=>ui[k]??={dataset:{},setAttribute(){},addEventListener(){}};
+  const flush=()=>new Promise(resolve=>setImmediate(resolve));
+  const phone={writes:[],checks:0,refreshes:0,exchanges:0,state:()=>el('#cloudTop').dataset.state,
+    async tick(){for(const f of [...timers])if(timers.delete(f))f();await flush()},
+    async restore(){events.pageshow?.({persisted:true});await flush();await this.tick()}
+  };
+  let current=missing?null:session,stored=null;
+  class AuthClient {
+    async initialize(){return {error:null}}
+    async exchangeCodeForSession(){phone.exchanges++;return {error:Error('used code')}}
+    async getSession(){
+      if(firstError){const error=firstError;firstError=null;return {data:{session:null},error}}
+      return {data:{session:current},error:null}
+    }
+    async refreshSession(){
+      phone.refreshes++;current={user:{id:owner},access_token:'renewed'};
+      return {data:{session:current},error:null}
+    }
+  }
+  async function server(url,request){
+    const reply=body=>({ok:true,json:async()=>structuredClone(body)});
+    if(url.endsWith('/rpc/ritm_can_sync')){
+      if(++phone.checks>4)throw Error('repeated auth loop');
+      if(reject==='always'||reject==='old'&&request.headers.Authorization!=='Bearer renewed'){
+        if(rotated)current={user:{id:owner},access_token:'renewed'};
+        return {ok:false,status:401}
+      }
+      return reply(true)
+    }
+    if(request.method==='GET')return reply(stored&&url.includes('/ritm_diary?')?[stored]:[]);
+    stored=JSON.parse(request.body);phone.writes.push(stored.data);return reply([stored])
+  }
+  vm.runInNewContext(['program.js','merge.js','sync.js','app.js','cloud.js'].map(read).join('\n')+'\nRitmCloud.start();',{
+    URL,AbortController,structuredClone,fetch:server,queueMicrotask,initial:null,illustrations:{},
+    setTimeout:f=>{timers.add(f);return f},clearTimeout:f=>timers.delete(f),setInterval(){},
+    navigator:{onLine:true},location:new URL(site+query),ritmConfig:{url:project,key:'fake'},RitmAuth:{AuthClient},
+    localStorage:{getItem:k=>cache.get(k)??null,setItem:(k,v)=>cache.set(k,v),removeItem:k=>cache.delete(k)},
+    document:{querySelector:el,querySelectorAll:()=>[],addEventListener(){},documentElement:{classList:{toggle(){}}}},
+    window:{history:{replaceState(){}},addEventListener:(k,fn)=>events[k]=fn}
+  });
+  await flush();return phone
+}
+test('a temporary session lookup failure retries without a login and uploads the pending weight',async()=>{
+  const phone=await returningDevice({firstError:{name:'AuthRetryableFetchError',status:0}});
+  assert.equal(phone.state(),'network');assert.equal(phone.checks,0);
+  await phone.tick();
+  assert.equal(phone.state(),'synced');assert.deepEqual(phone.writes,[data(77)])
+});
+test('a genuinely missing session requires login without contacting the diary',async()=>{
+  for(const options of [{missing:true},{firstError:{code:'refresh_token_not_found'}},{firstError:{name:'AuthSessionMissingError'}}]){
+    const phone=await returningDevice(options);
+    await phone.tick();
+    assert.equal(phone.state(),'login');assert.equal(phone.checks,0)
+  }
+});
+test('a stale or rejected sign-in link does not replace a working session',async()=>{
+  for(const [query,linkAgeMin,exchanges] of [
+    ['?code=already-used',undefined,0],['?code=old',75,0],
+    ['#error=access_denied&error_code=otp_expired',3,0],['?code=rejected',2,1]
+  ]){
+    const phone=await returningDevice({query,linkAgeMin});
+    assert.equal(phone.exchanges,exchanges);assert.equal(phone.state(),'synced')
+  }
+});
+test('an expired sign-in link cannot restore a session that is actually gone',async()=>{
+  const phone=await returningDevice({query:'?code=old',linkAgeMin:75,missing:true});
+  assert.equal(phone.exchanges,0);assert.equal(phone.state(),'login');assert.equal(phone.checks,0)
+});
+test('restoring a frozen page rechecks the server without a duplicate write',async()=>{
+  const phone=await returningDevice(),before=phone.checks;
+  await phone.restore();
+  assert.ok(phone.checks>before);assert.equal(phone.state(),'synced');assert.equal(phone.writes.length,1)
+});
+test('a 401 refreshes once, then retries with the new token only for the same owner',async()=>{
+  const phone=await returningDevice({reject:'old'});
+  assert.equal(phone.refreshes,1);assert.equal(phone.state(),'synced');assert.deepEqual(phone.writes,[data(77)]);
+  const other=await returningDevice({reject:'old',owner:'someone-else'});
+  assert.equal(other.state(),'denied');assert.equal(other.checks,1);assert.equal(other.writes.length,0)
+});
+test('a second 401 stops the refresh loop',async()=>{
+  const phone=await returningDevice({reject:'always'});
+  await phone.tick();
+  assert.equal(phone.state(),'login');assert.equal(phone.refreshes,1);assert.equal(phone.checks,2);assert.equal(phone.writes.length,0)
+});
+test('a session already renewed by another tab is reused without a second refresh',async()=>{
+  const phone=await returningDevice({reject:'old',rotated:true});
+  assert.equal(phone.refreshes,0);assert.equal(phone.state(),'synced');assert.deepEqual(phone.writes,[data(77)])
+});

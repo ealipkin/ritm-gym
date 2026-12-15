@@ -45,6 +45,8 @@ const RitmCloud=(()=>{
     timer=setTimeout(()=>run(),ms)
   }
   function fail(e){
+    if(e?.name==='AuthSessionMissingError'||['session_expired','session_not_found','refresh_token_not_found','refresh_token_already_used'].includes(e?.code))return status('login');
+    if(e?.code==='user_banned')return status('denied');
     const type=['invalid','denied','setup','login','storage'].includes(e?.code)?e.code:navigator.onLine?'network':'offline';
     status(type);
     if(type==='network')schedule(Math.min(180000,4000*2**Math.min(6,attempt++)))
@@ -78,6 +80,17 @@ const RitmCloud=(()=>{
     if(!writeOK||localStorage.getItem(storageKey)!==lastRaw)throw new RitmSync.SyncError('storage');
     if(db.edit)throw new RitmSync.SyncError('edit')
   }
+  async function sessionFor(g,owner,refresh=false){
+    guard(g);
+    const {data,error}=refresh?await auth.refreshSession():await auth.getSession();
+    guard(g);
+    // A transient refresh failure also returns a null session. Let fail() retry it.
+    if(error)throw error;
+    const session=data?.session;
+    if(!session?.access_token||!session.user?.id)throw new RitmSync.SyncError('login');
+    if(owner&&owner!==session.user.id)throw new RitmSync.SyncError('denied');
+    return session
+  }
   async function run(resolve){
     if(!synced())return;
     if(running){rerun=true;return}
@@ -86,15 +99,21 @@ const RitmCloud=(()=>{
     clearTimeout(timer);running=true;rerun=false;
     const g=generation;
     try{
-      guard(g);status('loading');
-      const {data,error}=await auth.getSession();
-      if(error||!data?.session)throw new RitmSync.SyncError('login');
-      const session=data.session;
-      if(db.cloud.owner&&db.cloud.owner!==session.user.id)throw new RitmSync.SyncError('denied');
-      guard(g);
-      const result=await RitmSync.exchange({
-        remote:api,session,getLocal:()=>db,base:db.cloud.base,validate:validateData,guard:()=>guard(g),resolve
+      status('loading');
+      const session=await sessionFor(g,db.cloud.owner);
+      const exchange=current=>RitmSync.exchange({
+        remote:api,session:current,getLocal:()=>db,base:db.cloud.base,validate:validateData,guard:()=>guard(g),resolve
       });
+      let result;
+      try{result=await exchange(session)}
+      catch(e){
+        if(e?.code!=='login')throw e;
+        // A 401 can arrive after the phone wakes up. Another tab or the SDK
+        // may already have rotated the token. Retry the full read/merge once.
+        let next=await sessionFor(g,session.user.id);
+        if(next.access_token===session.access_token)next=await sessionFor(g,session.user.id,true);
+        result=await exchange(next)
+      }
       guard(g);
       if(result.conflicts){
         collision={...result,choices:{}};status('conflict');return
@@ -137,6 +156,7 @@ const RitmCloud=(()=>{
     const last=db.cloud?.last?new Date(db.cloud.last).toLocaleString('ru-RU'):'пока нет';
     let body=`<div class="note" id="syncCaption"></div>`;
     if(!synced()||['login','denied'].includes(state)){
+      if(synced()&&state==='login')body+=button('refresh','Проверить вход ещё раз','tinted');
       body+=`<p>${loginText}</p>`;
       if(ritmConfig.login==='github')body+=button('github','Войти через GitHub','primary');
       else body+=emailField+button('email',ritmConfig.login==='otp'?'Получить код':'Получить ссылку для входа','primary');
@@ -258,6 +278,7 @@ const RitmCloud=(()=>{
       if(synced()&&!collision)schedule(100)
     }
     document.addEventListener('visibilitychange',()=>{if(!document.hidden)resume()});
+    window.addEventListener('pageshow',e=>{if(e.persisted)resume()});
     document.addEventListener('focusout',()=>{if(refreshWhenIdle)setTimeout(maybeRender,200)});
     $('#modal').addEventListener('close',()=>{if(refreshWhenIdle)maybeRender()});
     window.addEventListener('online',resume);
@@ -276,10 +297,12 @@ const RitmCloud=(()=>{
           if(error||!data?.session)throw Error();
           enable()
         }catch{
-          localStorage.removeItem(pendingKey);status('login');notify('Запроси новую ссылку и открой её в том же браузере.')
+          localStorage.removeItem(pendingKey);
+          if(synced())run();
+          else{status('login');notify('Запроси новую ссылку и открой её в том же браузере.')}
         }finally{historyReplace()}
       }else if(synced())run()
-    }).catch(()=>status('login'));
+    }).catch(e=>{if(synced())fail(e);else status('login')});
   }
   function historyReplace(){window.history.replaceState(null,'',liveSite)}
   return {start}
