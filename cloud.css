@@ -8,6 +8,7 @@
 #cloudJournal .between{gap:12px;flex-wrap:wrap}
 #cloudJournal .between div{flex:1;min-width:145px}
 #authHint:empty{display:none}
+@media(min-width:781px) and (max-width:940px){.top #calendar{display:none}.top nav button{gap:5px;padding-inline:8px}.logo{font-size:1.28rem}}
 @media(min-width:781px) and (max-width:1070px){.cloudTop span{display:none}.cloudTop{padding:9px}}
-@media(max-width:780px){.cloudTop{max-width:158px;font-size:.81rem;padding:8px}.cloudTop:not([hidden])+#calendar{display:none}}
-@media(max-width:360px){.cloudTop span{display:none}.cloudTop{width:42px;padding:8px}}
+@media(max-width:780px){.top{gap:8px}.top .inline{gap:8px}.cloudTop{max-width:min(39vw,158px);font-size:.81rem;padding:8px;gap:5px}.cloudTop span{overflow-wrap:anywhere}.cloudTop:not([hidden])+#calendar{display:none}}
+@media(max-width:360px){.cloudTop{max-width:35vw;padding-inline:6px}.cloudTop .ico{display:none}#calendar{display:none}}

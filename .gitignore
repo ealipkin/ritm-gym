@@ -10,8 +10,11 @@
 !/worker.js
 !/assets/
 !/assets/*.webp
+!/assets/plus-one.svg
+!/assets/apple-touch-icon.png
 !/docs/
 !/docs/index.html
+!/docs/apple-touch-icon.png
 !/docs/sw.js
 !/docs/.nojekyll
 !/package.json

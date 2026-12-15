@@ -1,4 +1,4 @@
-# Ритм
+# ONE MORE
 
 [Открыть дневник тренировок](https://ealipkin.github.io/ritm-gym/)
 

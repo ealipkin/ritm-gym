@@ -363,7 +363,7 @@ function saveMeasure(kind,overwrite=false){
 function download(){
  const {cloud,...portable}=db;
  const blob=new Blob([JSON.stringify(portable,null,2)],{type:'application/json'});
- const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='ritm-'+today()+'.json';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),20000)
+ const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='one-more-'+today()+'.json';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),20000)
 }
 const str=x=>typeof x==='string'&&x.length<=4000;
 const allowedDay=x=>[0,1,2].includes(x);
@@ -418,7 +418,7 @@ $('#importer').addEventListener('change',async e=>{
  const {sum}=prepareImport(input);
  pendingImport=input;
  modal('Перенос записей',`<p>Новых записей, замеров и черновиков — ${sum}. Совпадения по дню и дате будут пропущены. Черновики добавятся только на свободные дни.</p>${btn('Добавить записи','merge','primary')+btn('Отмена','close','secondary')}`)
- }catch{pendingImport=null;modal('Файл не распознан','<p>Выбери JSON из «Ритма» или файл history.json из прежнего дневника. Текущие записи сохранены.</p>'+btn('Закрыть','close','secondary'))}
+ }catch{pendingImport=null;modal('Файл не распознан','<p>Выбери JSON из ONE MORE или файл history.json из прежнего дневника. Текущие записи сохранены.</p>'+btn('Закрыть','close','secondary'))}
 });
 $('#modal').addEventListener('close',()=>{pendingImport=null});
 document.addEventListener('click',e=>{

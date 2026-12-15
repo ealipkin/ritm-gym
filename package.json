@@ -1,5 +1,5 @@
 {
-  "name": "ritm-gym",
+  "name": "one-more-gym",
   "private": true,
   "scripts": {
     "build": "node build.mjs",
