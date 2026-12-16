@@ -29,10 +29,11 @@ function setup(read){
   const cache=new Map(),elements={};
   function querySelector(id){
     if(id==='#healthView'&&!elements['#root']?.innerHTML?.includes('id="healthView"'))return null;
-    return elements[id]??={dataset:{},innerHTML:'',addEventListener(){},setAttribute(){},
+    return elements[id]??={dataset:{},innerHTML:'',style:{setProperty(){}},addEventListener(){},setAttribute(){},
       focus(){},getBoundingClientRect:()=>({top:0})}
   }
   const p={read,calls:0,cache,html:()=>querySelector('#healthView').innerHTML};
+  p.el=querySelector;
   p.text=(html=p.html())=>html.replace(/<[^>]*>/g,' ').replace(/[\u00a0\u202f]/g,'').replace(/\s+/g,' ');
   p.detail=()=>querySelector('#hDetail').innerHTML;
   p.select=value=>querySelector('#healthView').onchange({target:{id:'hKey',value}});
@@ -49,6 +50,57 @@ function setup(read){
   assert.match(querySelector('#nav').innerHTML,/Здоровье/);
   return Object.assign(p,{Health,go})
 }
+
+test('journal is reachable from Progress without occupying a navigation tab',()=>{
+  const p=setup(()=>empty);
+  assert.doesNotMatch(p.el('#nav').innerHTML,/Журнал/);
+  p.go(3);
+  assert.match(p.el('#root').innerHTML,/data-go="2".*Журнал/);
+  p.go(2);
+  assert.match(p.el('#root').innerHTML,/data-go="3".*Прогресс/);
+  assert.match(p.el('#nav').innerHTML,/data-go="3"[^>]+aria-current="page"/);
+  assert.match(p.el('#root').innerHTML,/Копия данных/);
+});
+
+test('archive shows measured days by month and totals workouts without filling gaps',async()=>{
+  const p=setup(()=>({...empty,days:[
+    {date:'2017-12-01',steps:1200,recovery:11,workoutCount:2},
+    {date:'2017-12-31',steps:0,recovery:13,workoutCount:1},
+    {date:'2026-03-29',steps:8300,workoutCount:1},
+    {date:'2026-03-30',steps:8700},
+    {date:'2026-03-31',steps:8900}
+  ]}));
+  p.go(4);await flush();
+  p.span(365);
+  assert.match(p.text(p.detail()),/2 из 365/);
+  p.span('all');
+  assert.match(p.text(p.detail()),/8500 шагов/);
+  assert.match(p.text(p.detail()),/2 из 100 с данными/);
+  const el=p.el('#healthView');
+  el.onchange({target:{id:'hMonth',value:'0'}});
+  assert.match(p.text(p.el('#hReading').innerHTML),/600 шагов/);
+  assert.match(p.text(p.el('#hDays').innerHTML),/1200 шагов/);
+  assert.match(p.text(p.el('#hDays').innerHTML),/0 шагов/);
+  p.select('workoutCount');
+  assert.match(p.text(p.detail()),/Максимум 3 шт/);
+  p.span(7);p.select('recovery');
+  assert.match(p.text(p.detail()),/12 уд\/мин/);
+  assert.match(p.detail(),/data-hspan="all" aria-pressed="true"/);
+  assert.equal(p.calls,1);
+});
+
+test('long workout histories render a page at a time and support filtering by year',async()=>{
+  const old={start:'2020-03-30T09:00:00+02:00',name:'Swimming',minutes:37};
+  const p=setup(()=>({...fixture,workouts:[...fixture.workouts,...Array(1250).fill(old)]}));
+  p.go(4);await flush();
+  assert.equal(p.html().match(/<article>/g).length,10);
+  assert.match(p.html(),/2020<\/option>/);
+  p.el('#healthView').onchange({target:{id:'hYear',value:'2020'}});
+  const list=p.el('.h-work').outerHTML;
+  assert.equal(list.match(/<article>/g).length,10);
+  assert.match(list,/1 из 125/);
+  assert.doesNotMatch(list,/onerror/);
+});
 
 test('health loads on demand and leaves the persisted diary alone',async()=>{
   const p=setup(()=>fixture),before=new Map(p.cache);

@@ -1,19 +1,3 @@
-/* A fifth tab fits without shortening the section names. */
-@media(min-width:781px){
- .top #calendar{display:none}
- .top nav{gap:2px}
- .top nav button{gap:6px;padding-inline:10px}
-}
-@media(min-width:781px) and (max-width:980px){
- .top{gap:5px}
- .top nav button{font-size:.875rem;padding-inline:6px}
- .top .inline{gap:5px}
-}
-@media(min-width:781px) and (max-width:855px){.top nav .ico{display:none}}
-@media(max-width:780px){
- #nav{padding-inline:1px}
- #nav button{flex:1 1 0;padding-inline:0;font-size:clamp(.65rem,3vw,.8rem)}
-}
 #healthView{gap:19px}
 .h-header .sub{font-size:.82rem}
 .h-list h2{margin-block:2px}
@@ -96,7 +80,7 @@
  .h-hero{padding:13px 17px 17px}
  .h-choose{font-size:1.08rem}
  .h-period{margin:8px 0 16px}
- .h-period button{font-size:.82rem}
+ .h-period button{font-size:clamp(.72rem,3.2vw,.82rem)}
  .h-plot{height:clamp(122px,18vh,172px)}
  .h-axes{margin-block:21px 42px}
  .h-stats{padding-top:13px}
@@ -109,5 +93,14 @@
  .h-stats b{font-size:.84rem}.h-stats small{font-size:.68rem}
  .h-tile{padding:11px}.h-title{font-size:.8rem;gap:5px}
  .h-tile b{font-size:1.1rem}.h-title .ico{width:16px}
- .h-period button{font-size:.74rem}.h-hero{padding-inline:12px}
+ .h-period button{font-size:.68rem}.h-hero{padding-inline:12px}
+}
+
+.h-coverage{color:#c1dad1;text-align:center;font-size:.81rem;margin-bottom:10px}
+#hMonth,#hYear{margin:10px 0}
+.h-pages{padding-top:12px;border-top:1px solid var(--line);margin-top:12px}
+.h-pages button{min-width:44px;font-size:1.15rem}
+@media(max-width:400px){
+ #nav button{font-size:clamp(.72rem,3.3vw,.81rem)}
+ .h-period button:nth-child(-n+3){flex:1.35}
 }

@@ -196,7 +196,8 @@ function logEntry(s,arch){
 }
 function journal(){
  const sessions=ordered(db.sessions), archive=ordered(db.archive);
- return `<div class="page stack"><div class="between"><h1>Журнал</h1>${btn('Копия данных','backup','tinted')}</div>
+ return `<div class="page stack"><div class="between"><button class="link" data-go="3"><span aria-hidden="true">←</span>Прогресс</button>${btn('Копия данных','backup','tinted')}</div>
+ <h1>Журнал</h1>
  <div id="cloudJournal" hidden></div>
  ${morningReminder()}
  ${sessions.map(s=>logEntry(s,false)).join('')||'<section class="card pad"><h3>Новый цикл</h3><p class="sub">Здесь будут завершённые занятия. Внесённые в зале подходы до завершения остаются в черновике своего дня.</p></section>'}
@@ -222,7 +223,8 @@ function progress(){
  const points=sets.map(s=>({date:s.date,value:Math.max(...done(s,metric).map(x=>num(body?x.r:x.w)))}));
  const neck=ordered([...sessions,...db.archive]).filter(s=>present(s.before)).map(s=>({date:s.date,value:s.before}));
  const measurement=(list,kind,unit)=>list.length?`<details class="options space"><summary>Все записи · ${list.length} ${chev}</summary><div class="plot">${list.map(w=>`<div class="between"><span>${fmt(w.date,true)}</span>${btn(show(w.value)+' '+unit,'measure','link',`data-kind="${kind}" data-date="${w.date}"`)}</div>`).join('')}</div></details>`:'';
- return `<div class="page stack"><h1>Прогресс</h1><div class="muted">Последние 7 дней</div><div class="stats">${[[recent.filter(s=>count(s)>0).length+' / 3','Занятия'],[recent.reduce((s,x)=>s+count(x),0),'Подходы'],[minutes+' мин','Кардио и ходьба']].map(([n,t])=>`<div class="card"><small>${t}</small><div class="stat">${n}</div></div>`).join('')}</div>
+ return `<div class="page stack"><div class="between"><h1>Прогресс</h1><button class="link" data-go="2">${icon('book')}Журнал</button></div>
+ <div class="muted">Последние 7 дней</div><div class="stats">${[[recent.filter(s=>count(s)>0).length+' / 3','Занятия'],[recent.reduce((s,x)=>s+count(x),0),'Подходы'],[minutes+' мин','Кардио и ходьба']].map(([n,t])=>`<div class="card"><small>${t}</small><div class="stat">${n}</div></div>`).join('')}</div>
  <section class="card pad"><div class="between"><h2>Вес тела</h2>${btn(icon('plus')+'Записать','measure','tinted','data-kind="weights"')}</div>
  <div class="stat space">${average(cur)} кг</div><div class="sub">Среднее за 7 дней · замеров ${cur.length} · предыдущие 7 дней ${average(prior)} кг (${prior.length})</div>
  ${trend(weights,'кг')}<p class="sub space">Взвешивайся утром после туалета, до завтрака. Сравнивай средние при нескольких замерах за каждую неделю.</p>${measurement(weights,'weights','кг')}</section>
@@ -241,7 +243,9 @@ function render(top=false){
  document.documentElement.classList.toggle('dark',db.dark);
  $('#theme').innerHTML=icon(db.dark?'sun':'moon');
  $('#calendar').textContent=asDate(today()).toLocaleDateString('ru-RU',{weekday:'short',day:'numeric',month:'long'});
- $('#nav').innerHTML=['Зал','План','Журнал','Прогресс','Здоровье'].map((t,i)=>`<button data-go="${i}" class="${i===page?'active':''}" ${i===page?'aria-current="page"':''}>${icon(['gym','plan','book','chart','pulse'][i])}${t}</button>`).join('');
+ const activeTab=page===2?3:page;
+ $('#nav').innerHTML=[[0,'gym','Зал'],[1,'plan','План'],[3,'chart','Прогресс'],[4,'pulse','Здоровье']]
+  .map(([i,k,t])=>`<button data-go="${i}" class="${i===activeTab?'active':''}" ${i===activeTab?'aria-current="page"':''}>${icon(k)}${t}</button>`).join('');
  $('#root').innerHTML=[training,plan,journal,progress,()=>Health.view()][page]();
  if(page===4)Health.mount();
  if(page===2)paintCloud();

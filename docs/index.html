@@ -2,7 +2,7 @@
 <html lang="ru">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-wJ9AIgdJS/eTwyqj2LgmjbXZrwxZ3dmFur2BdGI1keo='; style-src 'unsafe-inline'; img-src data: 'self'; worker-src 'self'; connect-src https://ctqmjkpqopwygdbbtbfu.supabase.co; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-I5z6kOYZAjwC81xt1JeDmLb7j+ogeCVCyCjXhnCiPB4='; style-src 'unsafe-inline'; img-src data: 'self'; worker-src 'self'; connect-src https://ctqmjkpqopwygdbbtbfu.supabase.co; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#10382f">
 <meta name="referrer" content="no-referrer">
@@ -59,22 +59,6 @@ summary{list-style:none}summary::-webkit-details-marker{display:none}.chev{color
 @media(max-width:780px){.top{gap:8px}.top .inline{gap:8px}.cloudTop{max-width:min(39vw,158px);font-size:.81rem;padding:8px;gap:5px}.cloudTop span{overflow-wrap:anywhere}.cloudTop:not([hidden])+#calendar{display:none}}
 @media(max-width:360px){.cloudTop{max-width:35vw;padding-inline:6px}.cloudTop .ico{display:none}#calendar{display:none}}
 
-/* A fifth tab fits without shortening the section names. */
-@media(min-width:781px){
- .top #calendar{display:none}
- .top nav{gap:2px}
- .top nav button{gap:6px;padding-inline:10px}
-}
-@media(min-width:781px) and (max-width:980px){
- .top{gap:5px}
- .top nav button{font-size:.875rem;padding-inline:6px}
- .top .inline{gap:5px}
-}
-@media(min-width:781px) and (max-width:855px){.top nav .ico{display:none}}
-@media(max-width:780px){
- #nav{padding-inline:1px}
- #nav button{flex:1 1 0;padding-inline:0;font-size:clamp(.65rem,3vw,.8rem)}
-}
 #healthView{gap:19px}
 .h-header .sub{font-size:.82rem}
 .h-list h2{margin-block:2px}
@@ -157,7 +141,7 @@ summary{list-style:none}summary::-webkit-details-marker{display:none}.chev{color
  .h-hero{padding:13px 17px 17px}
  .h-choose{font-size:1.08rem}
  .h-period{margin:8px 0 16px}
- .h-period button{font-size:.82rem}
+ .h-period button{font-size:clamp(.72rem,3.2vw,.82rem)}
  .h-plot{height:clamp(122px,18vh,172px)}
  .h-axes{margin-block:21px 42px}
  .h-stats{padding-top:13px}
@@ -170,7 +154,16 @@ summary{list-style:none}summary::-webkit-details-marker{display:none}.chev{color
  .h-stats b{font-size:.84rem}.h-stats small{font-size:.68rem}
  .h-tile{padding:11px}.h-title{font-size:.8rem;gap:5px}
  .h-tile b{font-size:1.1rem}.h-title .ico{width:16px}
- .h-period button{font-size:.74rem}.h-hero{padding-inline:12px}
+ .h-period button{font-size:.68rem}.h-hero{padding-inline:12px}
+}
+
+.h-coverage{color:#c1dad1;text-align:center;font-size:.81rem;margin-bottom:10px}
+#hMonth,#hYear{margin:10px 0}
+.h-pages{padding-top:12px;border-top:1px solid var(--line);margin-top:12px}
+.h-pages button{min-width:44px;font-size:1.15rem}
+@media(max-width:400px){
+ #nav button{font-size:clamp(.72rem,3.3vw,.81rem)}
+ .h-period button:nth-child(-n+3){flex:1.35}
 }
 </style>
 </head>
@@ -504,10 +497,15 @@ const Health=(()=>{
     oxygen:[4,'Кислород в крови','%',1],breathing:[4,'Частота дыхания','вд/мин',1],vo2:[4,'VO₂ max','мл/кг/мин',1],
     workout:[5,'Время тренировок','мин'],workoutCount:[5,'Тренировки','шт.',1]
   };
-  const periods={7:'7 дней',30:'30 дней',90:'90 дней',365:'Год'};
+  const periods={7:'7 дней',30:'30 дней',90:'90 дней',365:'Год',all:'Всё'};
   const tz='Europe/Berlin';
   const isoNow=()=>new Date().toLocaleDateString('sv-SE',{timeZone:tz});
-  const stamp=t=>t&&Number.isFinite(Date.parse(t))?new Date(t).toLocaleString('ru-RU',{timeZone:tz,day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):'';
+  const clock=new Intl.DateTimeFormat('ru-RU',{timeZone:tz,day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'});
+  const stamp=t=>t&&Number.isFinite(Date.parse(t))?clock.format(new Date(t)):'';
+  const ym=new Intl.DateTimeFormat('ru-RU',{month:'short',year:'numeric'});
+  const yearMonth=d=>ym.format(asDate(d)).replace(' г.','');
+  const monthNo=d=>12*Number(d.slice(0,4))+Number(d.slice(5,7))-1;
+  const sumMonthly=()=>metrics[key][0]===5;
   const number=(x,n=0)=>x.toLocaleString('ru-RU',{maximumFractionDigits:n});
   const has=Number.isFinite;
   const keys=Object.keys(metrics);
@@ -522,17 +520,33 @@ const Health=(()=>{
   }
   const last=k=>sample.days.findLast(d=>has(d[k]));
   const start=n=>shift(1-n,sample.today);
-  const fittingSpan=d=>+Object.keys(periods).find(n=>d>=start(n))||365;
+  const fittingSpan=d=>[7,30,90,365].find(n=>d>=start(n))||'all';
   function choose(k){
     key=k;day='';
     const recent=last(k);
-    if(recent&&recent.date<start(span))span=fittingSpan(recent.date);
+    if(recent&&span!=='all'&&recent.date<start(span))span=fittingSpan(recent.date);
   }
-  // Keep the calendar spacing, including missing days. Never interpolate a gap.
+  // For long histories keep calendar gaps. Store the actual days for drill-down.
   function series(k,n){
-    const from=start(n),points=sample.days.filter(d=>d.date>=from&&has(d[k]));
+    const monthly=n==='all';
+    let from=monthly?'':start(n),points=sample.days.filter(d=>d.date>=from&&has(d[k]));
     if(!points.length)return null;
-    const bars=[0,2,5].includes(metrics[k][0]);
+    if(monthly){
+      const months=new Map();
+      for(const d of points){
+        const date=d.date.slice(0,7)+'-01';
+        if(!months.has(date))months.set(date,{date,[k]:0,days:[]});
+        const m=months.get(date);
+        m[k]+=d[k];
+        m.days.push({date:d.date,val:d[k]});
+      }
+      points=[...months.values()];
+      if(metrics[k][0]!==5)for(const m of points)m[k]/=m.days.length;
+      from=points[0].date;
+      n=monthNo(sample.today)-monthNo(from)+1;
+    }
+    // On the full timeline compare monthly averages as a line. Session totals stay bars.
+    const bars=monthly?metrics[k][0]===5:[0,2,5].includes(metrics[k][0]);
     const values=points.map(d=>d[k]),min=Math.min(...values),max=Math.max(...values);
     const avg=values.reduce((a,b)=>a+b)/values.length;
     const step=10**-(metrics[k][3]||0);
@@ -540,8 +554,8 @@ const Health=(()=>{
     const lo=bars?0:Math.max(0,Math.floor((min-margin)/step)*step);
     const hi=Math.max(lo+2*step,Math.ceil((max+margin)/step)*step);
     const xy=points.map(d=>{
-      const i=(Date.parse(d.date)-Date.parse(from))/86400000;
-      return {i,date:d.date,val:d[k],x:100*(i+.5)/n,y:100*(hi-d[k])/(hi-lo)};
+      const i=monthly?monthNo(d.date)-monthNo(from):(Date.parse(d.date)-Date.parse(from))/86400000;
+      return {i,date:d.date,val:d[k],days:d.days,x:100*(i+.5)/n,y:100*(hi-d[k])/(hi-lo)};
     });
     return {xy,bars,n,min,max,avg,hi,lo,from};
   }
@@ -559,8 +573,27 @@ const Health=(()=>{
     if(metrics[key][0]===2||key==='workout')return `${Math.floor(Math.round(v)/60)}:${String(Math.round(v)%60).padStart(2,'0')}`;
     return number(v,metrics[key][3]);
   }
+  function caption(p){
+    if(!p.days)return fmt(p.date,true);
+    return yearMonth(p.date)+' · '+(sumMonthly()?'Сумма за месяц':'В среднем за день');
+  }
   function reading(p){
-    return `<div class="h-number">${value(key,p.val)}</div><div class="h-date">${fmt(p.date,true)}</div>`;
+    return `<div class="h-number">${value(key,p.val)}</div><div class="h-date">${caption(p)}</div>`;
+  }
+  function rows(points){
+    return [...points].reverse().map(p=>`<div class="between"><span>${fmt(p.date,true)}</span><b>${value(key,p.val)}</b></div>`).join('');
+  }
+  function monthSelector(){
+    return `<select id="hMonth" aria-label="Месяц для просмотра по дням">${[...chart.xy].reverse().map((p,j)=>`<option value="${chart.xy.length-j-1}" ${p.date===day?'selected':''}>${yearMonth(p.date)}</option>`).join('')}</select>`;
+  }
+  function allLabels(s){
+    if(s.n===1)return [yearMonth(s.from)];
+    const startDate=asDate(s.from);
+    const labels=s.n<5?[0,s.n-1]:[0,Math.floor(s.n/2),s.n-1];
+    return labels.map(i=>{
+      const d=new Date(startDate.getFullYear(),startDate.getMonth()+i,1);
+      return s.n>30?String(d.getFullYear()):ym.format(d).replace(' г.','');
+    });
   }
   function plot(){
     const s=chart=series(key,span);
@@ -572,15 +605,17 @@ const Health=(()=>{
     const index=xy.findIndex(p=>p.date===day);
     const pos=index<0?xy.length-1:index;
     const p=xy[pos];
-    const labels=span===7?Array.from({length:7},(_,i)=>asDate(shift(i,from)).toLocaleDateString('ru-RU',{weekday:'short'})):
+    day=p.date;
+    const labels=span==='all'?allLabels(s):span===7?Array.from({length:7},(_,i)=>asDate(shift(i,from)).toLocaleDateString('ru-RU',{weekday:'short'})):
       [from,shift(Math.floor(span/2),from),sample.today].map(x=>fmt(x));
     return `<div id="hReading">${reading(p)}</div>
       <div class="h-axes">
-        <div class="h-plot" id="hPlot" tabindex="0" role="slider" aria-label="${metrics[key][1]} по дням" aria-valuemin="1" aria-valuemax="${xy.length}" aria-valuenow="${pos+1}" aria-valuetext="${fmt(p.date,true)}, ${number(p.val,2)} ${metrics[key][2]}">
+        <div class="h-plot" id="hPlot" tabindex="0" role="slider" aria-label="${metrics[key][1]} по ${p.days?'месяцам':'дням'}" aria-valuemin="1" aria-valuemax="${xy.length}" aria-valuenow="${pos+1}" aria-valuetext="${caption(p)}, ${number(p.val,2)} ${metrics[key][2]}">
           ${graph(s)}<span id="hMark" style="left:${p.x}%;--mark:${p.y}%"></span>
           <div class="h-labels ${span===7?'week':''}">${labels.map(d=>`<span>${d}</span>`).join('')}</div>
         </div><div class="h-scale">${[hi,(hi+lo)/2,lo].map(v=>`<span>${axis(v)}</span>`).join('')}</div>
       </div>
+      ${p.days?`<div class="h-coverage">По месяцам · ${xy.length} из ${s.n} с данными</div>`:''}
       <div class="h-stats">${[['Среднее',avg],['Минимум',min],['Максимум',max]].map(([l,v])=>`<div>${l}<b>${value(key,v)}</b></div>`).join('')}</div>`;
   }
   function panel(){
@@ -594,18 +629,20 @@ const Health=(()=>{
           <select id="hKey" aria-label="Выбрать показатель">${groups.map((label,i)=>
             `<optgroup label="${label}">${keys.filter(k=>metrics[k][0]===i).map(k=>`<option value="${k}" ${k===key?'selected':''}>${metrics[k][1]}${last(k)?'':' · нет данных'}</option>`).join('')}</optgroup>`).join('')}</select>
         </div>
-        <div class="h-period">${Object.entries(periods).map(([v,t])=>`<button data-hspan="${v}" aria-pressed="${span===+v}">${t}</button>`).join('')}</div>
+        <div class="h-period">${Object.entries(periods).map(([v,t])=>`<button data-hspan="${v}" aria-pressed="${String(span)===v}">${t}</button>`).join('')}</div>
         ${html}
       </div>
-      ${chart?`<details id="hTable"><summary>Значения по дням <span>${chart.xy.length} из ${span}</span>${icon('down')}</summary>
-        <div class="h-rows"><p class="mini">${note}. Дни без записей исключены из расчёта. Время по Берлину.</p>${[...chart.xy].reverse().map(p=>`<div class="between"><span>${fmt(p.date,true)}</span><b>${value(key,p.val)}</b></div>`).join('')}</div></details>`:''}
+      ${chart?`<details id="hTable"><summary>Значения по дням <span id="hCount">${span==='all'?yearMonth(day):chart.xy.length+' из '+span}</span>${icon('down')}</summary>
+        <div class="h-rows">${span==='all'?monthSelector():''}<p class="mini">${note}. Дни без записей исключены из расчёта. Время по Берлину.</p><div id="hDays">${rows(span==='all'?chart.xy.find(p=>p.date===day).days:chart.xy)}</div></div></details>`:''}
       </section>`;
   }
-  function workouts(){
+  function workouts(year='',pageNo=0){
     if(!sample.workouts.length)return '';
     const types={walking:'Ходьба',walk:'Ходьба',running:'Бег',run:'Бег',cycling:'Велосипед',elliptical:'Эллипс',
       functionalstrengthtraining:'Функциональная тренировка',traditionalstrengthtraining:'Силовая тренировка',strengthtraining:'Силовая тренировка',
       hiking:'Поход',yoga:'Йога',swimming:'Плавание',rowing:'Гребля',coretraining:'Мышцы кора',other:'Другая тренировка',
+      soccer:'Футбол',mindandbody:'Практики для тела и ума',cardiodance:'Танцевальное кардио',surfingsports:'Сёрфинг',
+      socialdance:'Танцы',paddlesports:'Гребля с веслом',badminton:'Бадминтон',pilates:'Пилатес',
       highintensityintervaltraining:'Интервальная тренировка',mixedcardio:'Кардио',cooldown:'Заминка',flexibility:'Растяжка'};
     function row(w){
       const id=String(w.name).toLowerCase().replace(/^(hkworkoutactivitytype|outdoor|indoor)/,'');
@@ -616,9 +653,18 @@ const Health=(()=>{
       return `<article><div class="between"><b>${name}</b><b>${value('workout',w.minutes)}</b></div>
         <p class="mini">${stamp(w.start)}</p>${details.length?`<div class="h-extra">${details.map(t=>`<span>${t}</span>`).join(' ')}</div>`:''}</article>`;
     }
-    const items=sample.workouts;
-    return `<section class="card pad h-work"><h3>Тренировки Apple Health</h3>${items.slice(0,3).map(row).join('')}
-      ${items.length>3?`<details><summary>Все тренировки за год · ${items.length}${icon('down')}</summary>${items.slice(3).map(row).join('')}</details>`:''}</section>`;
+    const years=[...new Set(sample.workouts.map(w=>w.start.slice(0,4)))];
+    const items=year?sample.workouts.filter(w=>w.start.startsWith(year+'-')):sample.workouts;
+    const size=10,pages=Math.ceil(items.length/size);
+    const pos=Math.max(0,Math.min(pages-1,pageNo));
+    const pager=pages>1?`<div class="between h-pages">
+      <button class="tinted" data-hpage="${pos-1}" ${!pos?'disabled':''} aria-label="Предыдущие тренировки">←</button>
+      <span class="mini">${pos+1} из ${pages}</span>
+      <button class="tinted" data-hpage="${pos+1}" ${pos===pages-1?'disabled':''} aria-label="Следующие тренировки">→</button></div>`:'';
+    return `<section class="card pad h-work"><h3>Тренировки Apple Health</h3>
+      <select id="hYear" aria-label="Год тренировок"><option value="">За всё время</option>${years.map(y=>`<option ${y===year?'selected':''}>${y}</option>`).join('')}</select>
+      <p class="mini">Тренировок · ${number(items.length)}</p>
+      ${items.slice(pos*size,(pos+1)*size).map(row).join('')}${pager}</section>`;
   }
   function cards(){
     const items=keys.filter(k=>group<0||metrics[k][0]===group);
@@ -638,7 +684,7 @@ const Health=(()=>{
   function paint(){
     const target=root();
     if(!target)return;
-    const sync=stamp(sample?.lastSync);
+    const sync=stamp(sample?.lastSync).replace(' '+isoNow().slice(0,4)+' г.','');
     const header=`<div class="between h-header"><div><h1>Здоровье</h1><p class="sub">Apple Health${sync?' · Обновлено '+sync:''}</p></div>
       ${!['signin','unavailable'].includes(error)?`<button class="icon" data-hrefresh aria-label="Обновить показатели" ${busy?'disabled':''}>${pict('refresh')}</button>`:''}</div>`;
     const trouble=error==='offline'?'Нет сети. Проверь подключение к интернету.':'Не удалось обновить показатели. Попробуй ещё раз.';
@@ -648,7 +694,7 @@ const Health=(()=>{
         <div class="h-layout"><div id="hDetail">${panel()}</div><div class="stack h-list"><div class="between"><h2>Показатели</h2><span class="mini">Графики за 30 дней</span></div><div id="hCards">${cards()}</div></div></div>`;
     }else{
       const message=busy?'Загружаю показатели…':error==='signin'?'Войди в ONE MORE, чтобы увидеть свои показатели Apple Health.':
-        error==='unavailable'?'Показатели доступны в онлайн-версии ONE MORE.':error?trouble:'За последний год пока нет данных Apple Health. Они появятся после синхронизации HealthPipe.';
+        error==='unavailable'?'Показатели доступны в онлайн-версии ONE MORE.':error?trouble:'Пока нет данных Apple Health. Они появятся после синхронизации HealthPipe.';
       body=`<section class="card pad h-message" role="status">${icon(error==='signin'?'lock':'pulse')}<p>${message}</p>
         ${error==='signin'?'<button class="primary" data-cloud="panel">Войти</button>':error==='unavailable'?'<a href="https://ealipkin.github.io/ritm-gym/">Открыть ONE MORE</a>':''}</section>`;
     }
@@ -665,10 +711,11 @@ const Health=(()=>{
       const res=await RitmCloud.requestHealth();
       if(version!==request)return;
       if(!Array.isArray(res?.days)||!Array.isArray(res.workouts))throw Error();
-      const today=isoNow(),first=!sample,cutoff=shift(-364,today);
-      const days=res.days.filter(d=>validDate(d?.date)&&d.date<=today&&d.date>=cutoff&&keys.some(k=>has(d[k])))
+      const today=isoNow(),first=!sample;
+      const days=res.days.filter(d=>validDate(d?.date)&&d.date<=today&&keys.some(k=>has(d[k])))
         .sort((a,b)=>a.date.localeCompare(b.date));
-      sample={days,today,lastSync:res.lastSync,workouts:res.workouts.filter(w=>stamp(w?.start)&&has(w.minutes))};
+      const workouts=res.workouts.filter(w=>typeof w?.start==='string'&&/^\d{4}-/.test(w.start)&&has(Date.parse(w.start))&&has(w.minutes));
+      sample={days,today,lastSync:res.lastSync,workouts};
       lastRead=Date.now();
       if(days.length&&(first||!last(key))){
         const recent=days.filter(d=>d.date>=start(7));
@@ -699,7 +746,12 @@ const Health=(()=>{
     marker.style.left=p.x+'%';marker.style.setProperty('--mark',p.y+'%');
     $('#hReading').innerHTML=reading(p);
     el.setAttribute('aria-valuenow',String(i+1));
-    el.setAttribute('aria-valuetext',`${fmt(p.date,true)}, ${number(p.val,2)} ${metrics[key][2]}`);
+    el.setAttribute('aria-valuetext',`${caption(p)}, ${number(p.val,2)} ${metrics[key][2]}`);
+    if(p.days){
+      $('#hCount').textContent=yearMonth(p.date);
+      $('#hMonth').value=String(i);
+      $('#hDays').innerHTML=rows(p.days);
+    }
   }
   function point(e){
     const el=e.target.closest('#hPlot');
@@ -715,11 +767,11 @@ const Health=(()=>{
     el.onclick=e=>{
       const b=e.target.closest('button');
       if(!b)return;
-      const {hkey,hspan,hgroup,hrefresh}=b.dataset;
+      const {hkey,hspan,hgroup,hrefresh,hpage}=b.dataset;
       if(hrefresh!==undefined)return load(true);
       if(hkey)select(hkey);
       if(hspan){
-        span=Number(hspan);day='';$('#hDetail').innerHTML=panel();
+        span=hspan==='all'?'all':Number(hspan);day='';$('#hDetail').innerHTML=panel();
         $('#hDetail [aria-pressed=true]').focus({preventScroll:true});
       }
       if(hgroup!==undefined){
@@ -727,8 +779,16 @@ const Health=(()=>{
         $('#hCards').innerHTML=cards();
         $('.h-filters [aria-pressed=true]').focus({preventScroll:true});
       }
+      if(hpage!==undefined){
+        $('.h-work').outerHTML=workouts($('#hYear').value,Number(hpage));
+        $('.h-work').scrollIntoView({block:'start'});
+      }
     };
-    el.onchange=e=>{if(e.target.id==='hKey')select(e.target.value)};
+    el.onchange=e=>{
+      if(e.target.id==='hKey')select(e.target.value);
+      if(e.target.id==='hMonth')mark($('#hPlot'),Number(e.target.value));
+      if(e.target.id==='hYear')$('.h-work').outerHTML=workouts(e.target.value);
+    };
     el.onpointerdown=el.onpointermove=point;
     el.onkeydown=e=>{
       if(e.target.id!=='hPlot'||!chart)return;
@@ -942,7 +1002,8 @@ function logEntry(s,arch){
 }
 function journal(){
  const sessions=ordered(db.sessions), archive=ordered(db.archive);
- return `<div class="page stack"><div class="between"><h1>Журнал</h1>${btn('Копия данных','backup','tinted')}</div>
+ return `<div class="page stack"><div class="between"><button class="link" data-go="3"><span aria-hidden="true">←</span>Прогресс</button>${btn('Копия данных','backup','tinted')}</div>
+ <h1>Журнал</h1>
  <div id="cloudJournal" hidden></div>
  ${morningReminder()}
  ${sessions.map(s=>logEntry(s,false)).join('')||'<section class="card pad"><h3>Новый цикл</h3><p class="sub">Здесь будут завершённые занятия. Внесённые в зале подходы до завершения остаются в черновике своего дня.</p></section>'}
@@ -968,7 +1029,8 @@ function progress(){
  const points=sets.map(s=>({date:s.date,value:Math.max(...done(s,metric).map(x=>num(body?x.r:x.w)))}));
  const neck=ordered([...sessions,...db.archive]).filter(s=>present(s.before)).map(s=>({date:s.date,value:s.before}));
  const measurement=(list,kind,unit)=>list.length?`<details class="options space"><summary>Все записи · ${list.length} ${chev}</summary><div class="plot">${list.map(w=>`<div class="between"><span>${fmt(w.date,true)}</span>${btn(show(w.value)+' '+unit,'measure','link',`data-kind="${kind}" data-date="${w.date}"`)}</div>`).join('')}</div></details>`:'';
- return `<div class="page stack"><h1>Прогресс</h1><div class="muted">Последние 7 дней</div><div class="stats">${[[recent.filter(s=>count(s)>0).length+' / 3','Занятия'],[recent.reduce((s,x)=>s+count(x),0),'Подходы'],[minutes+' мин','Кардио и ходьба']].map(([n,t])=>`<div class="card"><small>${t}</small><div class="stat">${n}</div></div>`).join('')}</div>
+ return `<div class="page stack"><div class="between"><h1>Прогресс</h1><button class="link" data-go="2">${icon('book')}Журнал</button></div>
+ <div class="muted">Последние 7 дней</div><div class="stats">${[[recent.filter(s=>count(s)>0).length+' / 3','Занятия'],[recent.reduce((s,x)=>s+count(x),0),'Подходы'],[minutes+' мин','Кардио и ходьба']].map(([n,t])=>`<div class="card"><small>${t}</small><div class="stat">${n}</div></div>`).join('')}</div>
  <section class="card pad"><div class="between"><h2>Вес тела</h2>${btn(icon('plus')+'Записать','measure','tinted','data-kind="weights"')}</div>
  <div class="stat space">${average(cur)} кг</div><div class="sub">Среднее за 7 дней · замеров ${cur.length} · предыдущие 7 дней ${average(prior)} кг (${prior.length})</div>
  ${trend(weights,'кг')}<p class="sub space">Взвешивайся утром после туалета, до завтрака. Сравнивай средние при нескольких замерах за каждую неделю.</p>${measurement(weights,'weights','кг')}</section>
@@ -987,7 +1049,9 @@ function render(top=false){
  document.documentElement.classList.toggle('dark',db.dark);
  $('#theme').innerHTML=icon(db.dark?'sun':'moon');
  $('#calendar').textContent=asDate(today()).toLocaleDateString('ru-RU',{weekday:'short',day:'numeric',month:'long'});
- $('#nav').innerHTML=['Зал','План','Журнал','Прогресс','Здоровье'].map((t,i)=>`<button data-go="${i}" class="${i===page?'active':''}" ${i===page?'aria-current="page"':''}>${icon(['gym','plan','book','chart','pulse'][i])}${t}</button>`).join('');
+ const activeTab=page===2?3:page;
+ $('#nav').innerHTML=[[0,'gym','Зал'],[1,'plan','План'],[3,'chart','Прогресс'],[4,'pulse','Здоровье']]
+  .map(([i,k,t])=>`<button data-go="${i}" class="${i===activeTab?'active':''}" ${i===activeTab?'aria-current="page"':''}>${icon(k)}${t}</button>`).join('');
  $('#root').innerHTML=[training,plan,journal,progress,()=>Health.view()][page]();
  if(page===4)Health.mount();
  if(page===2)paintCloud();
