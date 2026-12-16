@@ -35,6 +35,7 @@ const RitmSync=(()=>{
       return row
     }
     return {
+      readHealth:session=>request(session,'rpc/one_more_health','POST',{}),
       async get(session){
         if(await request(session,'rpc/ritm_can_sync','POST',{})!==true)throw new SyncError('denied');
         const [diary,plan]=await Promise.all([read(session,'ritm_diary'),read(session,'ritm_plan')]);

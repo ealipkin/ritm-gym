@@ -2,7 +2,7 @@
 <html lang="ru">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-8A3InXiPEnvaYa1EFrPzPyeLhvyXzSHYMiJA1Wq/NJs='; style-src 'unsafe-inline'; img-src data: 'self'; worker-src 'self'; connect-src https://ctqmjkpqopwygdbbtbfu.supabase.co; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-wJ9AIgdJS/eTwyqj2LgmjbXZrwxZ3dmFur2BdGI1keo='; style-src 'unsafe-inline'; img-src data: 'self'; worker-src 'self'; connect-src https://ctqmjkpqopwygdbbtbfu.supabase.co; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#10382f">
 <meta name="referrer" content="no-referrer">
@@ -58,6 +58,120 @@ summary{list-style:none}summary::-webkit-details-marker{display:none}.chev{color
 @media(min-width:781px) and (max-width:1070px){.cloudTop span{display:none}.cloudTop{padding:9px}}
 @media(max-width:780px){.top{gap:8px}.top .inline{gap:8px}.cloudTop{max-width:min(39vw,158px);font-size:.81rem;padding:8px;gap:5px}.cloudTop span{overflow-wrap:anywhere}.cloudTop:not([hidden])+#calendar{display:none}}
 @media(max-width:360px){.cloudTop{max-width:35vw;padding-inline:6px}.cloudTop .ico{display:none}#calendar{display:none}}
+
+/* A fifth tab fits without shortening the section names. */
+@media(min-width:781px){
+ .top #calendar{display:none}
+ .top nav{gap:2px}
+ .top nav button{gap:6px;padding-inline:10px}
+}
+@media(min-width:781px) and (max-width:980px){
+ .top{gap:5px}
+ .top nav button{font-size:.875rem;padding-inline:6px}
+ .top .inline{gap:5px}
+}
+@media(min-width:781px) and (max-width:855px){.top nav .ico{display:none}}
+@media(max-width:780px){
+ #nav{padding-inline:1px}
+ #nav button{flex:1 1 0;padding-inline:0;font-size:clamp(.65rem,3vw,.8rem)}
+}
+#healthView{gap:19px}
+.h-header .sub{font-size:.82rem}
+.h-list h2{margin-block:2px}
+.h-header button:disabled svg{animation:h-spin 1.1s linear infinite}
+@keyframes h-spin{to{transform:rotate(360deg)}}
+.h-layout{display:grid;grid-template-columns:1.12fr 1fr;gap:26px;align-items:start}
+#hDetail{position:sticky;top:15px;min-width:0;scroll-margin-top:12px}
+#hDetail:has(details[open]){position:static}
+.h-message{min-height:230px;display:grid;justify-items:center;align-content:center;gap:18px;text-align:center}
+.h-message>svg{width:32px;height:32px;color:var(--green)}
+.h-message p{max-width:380px;color:var(--muted)}
+.h-main{border:0;box-shadow:0 3px 14px #10382f0c}
+.h-hero{background:radial-gradient(ellipse at 100% 0,#215f4c,transparent 80%),#09382f;color:white;padding:22px}
+.h-choose{position:relative;display:flex;align-items:center;font-size:1.18rem;line-height:1.18;letter-spacing:-.02em;gap:9px;font-weight:650;min-height:40px}
+.h-choose .ico:first-child{color:var(--lime)}
+.h-choose .ico:last-of-type{margin-left:auto}
+.h-choose select{position:absolute;inset:0;opacity:0;margin:0;height:100%;font-size:16px}
+.h-choose:focus-within{outline:2px solid var(--lime);outline-offset:3px;border-radius:6px}
+.h-choose select,.h-choose option{color:var(--ink);background:var(--card)}
+.h-period{display:flex;gap:2px;margin:14px 0 20px;background:#021e1b54;border-radius:13px;padding:4px}
+.h-period button{flex:1;min-height:38px;white-space:nowrap;font-size:.88rem;padding:4px 1px;color:#dcefe9;border-radius:10px}
+.h-period [aria-pressed=true]{color:#102f28;background:var(--lime)}
+.h-missing{height:240px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px}
+.h-number{font-size:clamp(2rem,4vw,2.7rem);font-weight:690;letter-spacing:-.045em;line-height:1.1}
+.h-number small{font-size:.45em;letter-spacing:-.01em;color:#d4ede4;font-weight:500}
+.h-date{font-size:.88rem;color:#c1dad1;margin-top:3px}
+.h-axes{display:flex;gap:9px;margin:27px 0 48px}
+.h-plot{flex:1;position:relative;height:184px;touch-action:pan-y;cursor:crosshair;color:var(--lime);user-select:none;border-block:1px dashed #e6fff529}
+.h-plot::before{content:"";position:absolute;inset:50% 0 auto;border-top:1px dashed #e6fff529}
+.h-scale{display:flex;flex-direction:column;justify-content:space-between;margin-block:-.5em;line-height:1;color:#c1dad1;text-align:right;font-size:.76rem}
+.h-svg{display:block;width:100%;height:100%;overflow:visible}
+.h-plot rect{opacity:.82}
+.h-labels{display:flex;position:absolute;inset:auto 0 -29px;justify-content:space-between;font-size:.78rem;color:#c1dad1}
+.h-labels.week span{flex:1;text-align:center}
+#hMark{position:absolute;inset:0 auto 0 0;width:1px;background:#f8fff697;pointer-events:none}
+#hMark::after{content:"";position:absolute;top:var(--mark);left:50%;transform:translate(-50%,-50%);background:var(--lime);border-radius:50%;width:9px;height:9px;border:2px solid #07372d;box-shadow:0 0 0 4px #d0f88144}
+.h-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-top:1px solid #fff2;padding-top:16px;text-align:center}
+.h-stats div{font-size:.78rem;color:#c1dad1}
+.h-stats div+div{border-left:1px solid #fff2}
+.h-stats b{display:block;color:white;font-size:1rem;margin-top:2px;letter-spacing:-.025em}
+.h-stats small{color:#d8eae4;font-size:.78rem;font-weight:450}
+#healthView summary{display:flex;align-items:center;gap:9px;font-weight:600;min-height:48px;color:var(--green)}
+#healthView summary .ico{margin-left:auto;width:17px}
+#healthView details[open] summary .ico{transform:rotate(180deg)}
+#hTable{border:1px solid var(--line);border-top:0;border-radius:0 0 var(--r) var(--r);padding-inline:18px}
+#hTable summary{min-height:54px;font-size:.94rem}
+#hTable summary span{color:var(--muted);font-size:.81rem;font-weight:450}
+.h-rows{padding-bottom:8px}
+.h-rows p{margin-bottom:10px}
+.h-rows .between{border-top:1px solid var(--line);padding-block:10px;font-size:.9rem}
+.h-list{gap:10px}
+.h-filters{display:flex;gap:6px;flex-wrap:wrap;padding-top:4px;margin-bottom:12px}
+.h-filters button{flex:none;font-weight:550;font-size:.85rem;min-height:38px;white-space:nowrap;background:var(--card);border:1px solid var(--line);color:var(--muted);border-radius:24px;padding:7px 13px}
+.h-filters [aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:transparent}
+.h-tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.hg0{--hue:#08936d}.hg1{--hue:#da5068}.hg2{--hue:#7667dc}.hg3{--hue:#247ec0}.hg4{--hue:#0a929d}.hg5{--hue:#d77631}
+.dark .h-tile .ico,.dark .h-tile .h-svg{filter:brightness(1.38)}
+.h-tile{padding:15px;text-align:left;align-items:stretch;flex-direction:column;gap:0;justify-content:flex-start;border-radius:17px}
+.h-tile[aria-pressed=true]{border-color:var(--green);box-shadow:inset 0 0 0 1px var(--green)}
+.h-title{display:flex;align-items:center;gap:7px;font-size:.91rem;letter-spacing:-.02em;overflow-wrap:anywhere;line-height:1.17}
+.h-title .ico{color:var(--hue);width:19px;height:19px}
+.h-tile b{font-size:1.39rem;letter-spacing:-.04em;margin-top:10px}
+.h-tile small{font-size:.81rem;letter-spacing:0;font-weight:500}
+.h-tile .mini{font-size:.76rem;font-weight:450;margin:4px 0 13px}
+.h-tile .h-svg{height:32px;color:var(--hue);margin-top:auto}
+.h-work{margin-block:14px}
+.h-work article{margin-top:13px;border-top:1px solid var(--line);padding-top:13px;overflow-wrap:anywhere}
+.h-work .between b:last-child{white-space:nowrap}
+.h-extra{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:.87rem;margin-top:7px}.h-extra span{white-space:nowrap}
+.h-work summary{font-size:.9rem}
+@media(max-height:650px){#hDetail{position:static}}
+@media(max-width:950px){
+ .h-layout{gap:16px}.h-tiles{gap:10px}.h-tile{padding:13px}.h-title{font-size:.855rem}
+ .h-stats b{font-size:.93rem}.h-stats small{font-size:.72rem}
+}
+@media(max-width:780px){
+ #healthView{gap:14px}
+ .h-layout{display:flex;flex-direction:column;align-items:stretch;gap:24px}
+ #hDetail{position:static}
+ .h-hero{padding:13px 17px 17px}
+ .h-choose{font-size:1.08rem}
+ .h-period{margin:8px 0 16px}
+ .h-period button{font-size:.82rem}
+ .h-plot{height:clamp(122px,18vh,172px)}
+ .h-axes{margin-block:21px 42px}
+ .h-stats{padding-top:13px}
+ .h-tile b{font-size:1.3rem}
+ .h-tile .mini{margin-bottom:9px}
+ .h-header .sub{font-size:.78rem}
+ .h-filters button{padding-inline:11px;font-size:.82rem}
+}
+@media(max-width:370px){
+ .h-stats b{font-size:.84rem}.h-stats small{font-size:.68rem}
+ .h-tile{padding:11px}.h-title{font-size:.8rem;gap:5px}
+ .h-tile b{font-size:1.1rem}.h-title .ico{width:16px}
+ .h-period button{font-size:.74rem}.h-hero{padding-inline:12px}
+}
 </style>
 </head>
 <body>
@@ -313,6 +427,7 @@ const RitmSync=(()=>{
       return row
     }
     return {
+      readHealth:session=>request(session,'rpc/one_more_health','POST',{}),
       async get(session){
         if(await request(session,'rpc/ritm_can_sync','POST',{})!==true)throw new SyncError('denied');
         const [diary,plan]=await Promise.all([read(session,'ritm_diary'),read(session,'ritm_plan')]);
@@ -364,6 +479,269 @@ const RitmSync=(()=>{
     throw new SyncError('retry')
   }
   return {exchange,transport,SyncError}
+})();
+
+// Daily aggregates only. The signed-in reader is the sole source of this view.
+const Health=(()=>{
+  const groups=['Активность','Сердце','Сон','Тело','Дыхание','Тренировки'];
+  const symbols=['steps','heart','moon','scale','air','gym'];
+  const paths={
+    steps:'M8 4C5 4 4 9 5 12l5-1C11 8 10 4 8 4ZM6 15l4-1v1a2 2 0 0 1-4 0M16 8c3 0 4 5 3 8l-5-1c-1-3 0-7 2-7ZM18 19l-4-1v1a2 2 0 0 0 4 0',
+    scale:'M6 3h12q3 0 3 3v12q0 3-3 3H6q-3 0-3-3V6q0-3 3-3ZM7 8q5-4 10 0M12 12l2-4',
+    air:'M2 9h10a3 3 0 1 0-3-3M4 13h15a3 3 0 1 1-3 3M2 17h6a2 2 0 1 1-2 2',
+    refresh:'M20 5v6h-6M4 19v-6h6M5 8a8 8 0 0 1 15 3M4 13a8 8 0 0 0 15 3'
+  };
+  const pict=k=>paths[k]?`<svg class="ico" aria-hidden="true" viewBox="0 0 24 24"><path d="${paths[k]}"/></svg>`:icon(k);
+  // Group, name, unit, decimal places. Activity and durations use daily bars.
+  const metrics={
+    steps:[0,'Шаги','шагов'],distance:[0,'Ходьба и бег','км',2],active:[0,'Активная энергия','ккал'],
+    basal:[0,'Энергия покоя','ккал'],exercise:[0,'Упражнения','мин'],stand:[0,'Время стоя','мин'],floors:[0,'Подъём по лестнице','этаж.'],
+    pulse:[1,'Средний пульс','уд/мин'],resting:[1,'Пульс в покое','уд/мин'],hrv:[1,'Вариабельность пульса','мс',1],
+    walking:[1,'Пульс при ходьбе','уд/мин'],pulseMin:[1,'Минимальный пульс','уд/мин'],pulseMax:[1,'Максимальный пульс','уд/мин'],
+    recovery:[1,'Восстановление пульса','уд/мин'],
+    sleep:[2,'Всего сна','мин'],core:[2,'Базовый сон','мин'],deep:[2,'Глубокий сон','мин'],rem:[2,'Быстрый сон','мин'],awake:[2,'Бодрствование','мин'],
+    weight:[3,'Вес','кг',2],fat:[3,'Доля жира','%',1],lean:[3,'Безжировая масса','кг',2],bmi:[3,'Индекс массы тела','кг/м²',1],
+    oxygen:[4,'Кислород в крови','%',1],breathing:[4,'Частота дыхания','вд/мин',1],vo2:[4,'VO₂ max','мл/кг/мин',1],
+    workout:[5,'Время тренировок','мин'],workoutCount:[5,'Тренировки','шт.',1]
+  };
+  const periods={7:'7 дней',30:'30 дней',90:'90 дней',365:'Год'};
+  const tz='Europe/Berlin';
+  const isoNow=()=>new Date().toLocaleDateString('sv-SE',{timeZone:tz});
+  const stamp=t=>t&&Number.isFinite(Date.parse(t))?new Date(t).toLocaleString('ru-RU',{timeZone:tz,day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):'';
+  const number=(x,n=0)=>x.toLocaleString('ru-RU',{maximumFractionDigits:n});
+  const has=Number.isFinite;
+  const keys=Object.keys(metrics);
+  let sample=null,lastRead=0,version=0,busy=false,error='',key='steps',span=7,group=-1,day='',chart;
+  function value(k,n){
+    const [g,,unit,decimals]=metrics[k];
+    if(!has(n))return '—';
+    const min=Math.round(n);
+    if((g===2||k==='workout')&&min>=60)return `${Math.floor(min/60)} <small>ч</small> ${min%60} <small>мин</small>`;
+    const label=k==='steps'?([11,12,13,14].includes(min%100)?unit:min%10===1?'шаг':[2,3,4].includes(min%10)?'шага':unit):unit;
+    return `${number(n,decimals)} <small>${label}</small>`;
+  }
+  const last=k=>sample.days.findLast(d=>has(d[k]));
+  const start=n=>shift(1-n,sample.today);
+  const fittingSpan=d=>+Object.keys(periods).find(n=>d>=start(n))||365;
+  function choose(k){
+    key=k;day='';
+    const recent=last(k);
+    if(recent&&recent.date<start(span))span=fittingSpan(recent.date);
+  }
+  // Keep the calendar spacing, including missing days. Never interpolate a gap.
+  function series(k,n){
+    const from=start(n),points=sample.days.filter(d=>d.date>=from&&has(d[k]));
+    if(!points.length)return null;
+    const bars=[0,2,5].includes(metrics[k][0]);
+    const values=points.map(d=>d[k]),min=Math.min(...values),max=Math.max(...values);
+    const avg=values.reduce((a,b)=>a+b)/values.length;
+    const step=10**-(metrics[k][3]||0);
+    const margin=Math.max(step,(max-min)*.15);
+    const lo=bars?0:Math.max(0,Math.floor((min-margin)/step)*step);
+    const hi=Math.max(lo+2*step,Math.ceil((max+margin)/step)*step);
+    const xy=points.map(d=>{
+      const i=(Date.parse(d.date)-Date.parse(from))/86400000;
+      return {i,date:d.date,val:d[k],x:100*(i+.5)/n,y:100*(hi-d[k])/(hi-lo)};
+    });
+    return {xy,bars,n,min,max,avg,hi,lo,from};
+  }
+  function graph(s,mini=false){
+    const {xy,bars,n}=s,width=70/n;
+    const f=x=>+x.toFixed(3);
+    const line=xy.map(({x,y,i},j)=>`${xy[j-1]?.i===i-1?'L':'M'}${f(x)} ${f(y)}`).join('');
+    const marks=bars?xy.map(({x,y})=>`<rect x="${f(x-width/2)}" y="${f(Math.min(y,99))}" width="${f(width)}" height="${f(Math.max(100-y,1))}" rx="${f(Math.min(width/2,1.3))}"/>`).join(''):
+      `<path d="${line}" fill="none" stroke="currentColor" stroke-width="${mini?2:2.7}" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>`+
+      xy.map(({x,y,i},j)=>n<=7||xy[j-1]?.i!==i-1&&xy[j+1]?.i!==i+1?
+        `<path d="M${f(x)} ${f(y)}h.001" stroke="currentColor" stroke-width="${mini?3:6}" stroke-linecap="round" vector-effect="non-scaling-stroke"/>`:'').join('');
+    return `<svg aria-hidden="true" class="h-svg" viewBox="0 0 100 100" preserveAspectRatio="none" fill="currentColor">${marks}</svg>`;
+  }
+  function axis(v){
+    if(metrics[key][0]===2||key==='workout')return `${Math.floor(Math.round(v)/60)}:${String(Math.round(v)%60).padStart(2,'0')}`;
+    return number(v,metrics[key][3]);
+  }
+  function reading(p){
+    return `<div class="h-number">${value(key,p.val)}</div><div class="h-date">${fmt(p.date,true)}</div>`;
+  }
+  function plot(){
+    const s=chart=series(key,span);
+    if(!s){
+      const older=last(key);
+      return `<div class="h-missing">${older?`За этот период замеров нет<button class="tinted" data-hspan="${fittingSpan(older.date)}">Показать ${fmt(older.date)}</button>`:'Пока нет замеров'}</div>`;
+    }
+    const {xy,hi,lo,min,max,avg,from}=s;
+    const index=xy.findIndex(p=>p.date===day);
+    const pos=index<0?xy.length-1:index;
+    const p=xy[pos];
+    const labels=span===7?Array.from({length:7},(_,i)=>asDate(shift(i,from)).toLocaleDateString('ru-RU',{weekday:'short'})):
+      [from,shift(Math.floor(span/2),from),sample.today].map(x=>fmt(x));
+    return `<div id="hReading">${reading(p)}</div>
+      <div class="h-axes">
+        <div class="h-plot" id="hPlot" tabindex="0" role="slider" aria-label="${metrics[key][1]} по дням" aria-valuemin="1" aria-valuemax="${xy.length}" aria-valuenow="${pos+1}" aria-valuetext="${fmt(p.date,true)}, ${number(p.val,2)} ${metrics[key][2]}">
+          ${graph(s)}<span id="hMark" style="left:${p.x}%;--mark:${p.y}%"></span>
+          <div class="h-labels ${span===7?'week':''}">${labels.map(d=>`<span>${d}</span>`).join('')}</div>
+        </div><div class="h-scale">${[hi,(hi+lo)/2,lo].map(v=>`<span>${axis(v)}</span>`).join('')}</div>
+      </div>
+      <div class="h-stats">${[['Среднее',avg],['Минимум',min],['Максимум',max]].map(([l,v])=>`<div>${l}<b>${value(key,v)}</b></div>`).join('')}</div>`;
+  }
+  function panel(){
+    const [g,name]=metrics[key];
+    const html=plot();
+    const info=['Итоги по дням','Средние значения за день','Ночь считается с полудня предыдущего дня до полудня указанной даты','Последний замер за день','Средние значения за день','Итоги по дням тренировок'][g];
+    const note=key==='steps'?'Если суточного итога нет, показан наибольший итог одного устройства':key==='pulseMin'||key==='pulseMax'?'Крайние значения за день':info;
+    return `<section class="card h-main" aria-label="График показателя">
+      <div class="h-hero">
+        <div class="h-choose">${pict(symbols[g])}${name}${icon('down')}
+          <select id="hKey" aria-label="Выбрать показатель">${groups.map((label,i)=>
+            `<optgroup label="${label}">${keys.filter(k=>metrics[k][0]===i).map(k=>`<option value="${k}" ${k===key?'selected':''}>${metrics[k][1]}${last(k)?'':' · нет данных'}</option>`).join('')}</optgroup>`).join('')}</select>
+        </div>
+        <div class="h-period">${Object.entries(periods).map(([v,t])=>`<button data-hspan="${v}" aria-pressed="${span===+v}">${t}</button>`).join('')}</div>
+        ${html}
+      </div>
+      ${chart?`<details id="hTable"><summary>Значения по дням <span>${chart.xy.length} из ${span}</span>${icon('down')}</summary>
+        <div class="h-rows"><p class="mini">${note}. Дни без записей исключены из расчёта. Время по Берлину.</p>${[...chart.xy].reverse().map(p=>`<div class="between"><span>${fmt(p.date,true)}</span><b>${value(key,p.val)}</b></div>`).join('')}</div></details>`:''}
+      </section>`;
+  }
+  function workouts(){
+    if(!sample.workouts.length)return '';
+    const types={walking:'Ходьба',walk:'Ходьба',running:'Бег',run:'Бег',cycling:'Велосипед',elliptical:'Эллипс',
+      functionalstrengthtraining:'Функциональная тренировка',traditionalstrengthtraining:'Силовая тренировка',strengthtraining:'Силовая тренировка',
+      hiking:'Поход',yoga:'Йога',swimming:'Плавание',rowing:'Гребля',coretraining:'Мышцы кора',other:'Другая тренировка',
+      highintensityintervaltraining:'Интервальная тренировка',mixedcardio:'Кардио',cooldown:'Заминка',flexibility:'Растяжка'};
+    function row(w){
+      const id=String(w.name).toLowerCase().replace(/^(hkworkoutactivitytype|outdoor|indoor)/,'');
+      const name=Object.hasOwn(types,id)?types[id]:esc(w.name||'Тренировка');
+      const hr=has(w.pulseMin)&&has(w.pulseMax)?`${number(w.pulseMin)}–${number(w.pulseMax)} <small>уд/мин</small>`:'';
+      const details=[has(w.distance)&&value('distance',w.distance),has(w.active)&&value('active',w.active),
+        has(w.pulse)&&'Средний пульс '+value('pulse',w.pulse),hr].filter(Boolean);
+      return `<article><div class="between"><b>${name}</b><b>${value('workout',w.minutes)}</b></div>
+        <p class="mini">${stamp(w.start)}</p>${details.length?`<div class="h-extra">${details.map(t=>`<span>${t}</span>`).join(' ')}</div>`:''}</article>`;
+    }
+    const items=sample.workouts;
+    return `<section class="card pad h-work"><h3>Тренировки Apple Health</h3>${items.slice(0,3).map(row).join('')}
+      ${items.length>3?`<details><summary>Все тренировки за год · ${items.length}${icon('down')}</summary>${items.slice(3).map(row).join('')}</details>`:''}</section>`;
+  }
+  function cards(){
+    const items=keys.filter(k=>group<0||metrics[k][0]===group);
+    const tiles=items.map(k=>{
+      const [g,name]=metrics[k],d=last(k);
+      const s=d&&series(k,30);
+      return `<button class="card h-tile hg${g}" data-hkey="${k}" aria-pressed="${key===k}">
+        <span class="h-title">${pict(symbols[g])}${name}</span>
+        ${d?`<b>${value(k,d[k])}</b><span class="mini">${fmt(d.date,d.date.slice(0,4)!==sample.today.slice(0,4))}</span>${s?graph(s,true):''}`:'<span class="mini">Нет замеров</span>'}</button>`;
+    });
+
+    return `<div class="h-filters" aria-label="Группы показателей">${['Все',...groups].map((t,i)=>`<button data-hgroup="${i-1}" aria-pressed="${group===i-1}">${t}</button>`).join('')}</div>
+      ${group===5?workouts():''}<div class="h-tiles">${tiles.join('')}</div>${group===-1?workouts():''}`;
+  }
+  const view=()=>'<div id="healthView" class="stack"></div>';
+  const root=()=>$('#healthView');
+  function paint(){
+    const target=root();
+    if(!target)return;
+    const sync=stamp(sample?.lastSync);
+    const header=`<div class="between h-header"><div><h1>Здоровье</h1><p class="sub">Apple Health${sync?' · Обновлено '+sync:''}</p></div>
+      ${!['signin','unavailable'].includes(error)?`<button class="icon" data-hrefresh aria-label="Обновить показатели" ${busy?'disabled':''}>${pict('refresh')}</button>`:''}</div>`;
+    const trouble=error==='offline'?'Нет сети. Проверь подключение к интернету.':'Не удалось обновить показатели. Попробуй ещё раз.';
+    let body;
+    if(sample?.days.length){
+      body=`${error?`<p role="status" class="sub">${trouble} Показаны предыдущие данные.</p>`:''}
+        <div class="h-layout"><div id="hDetail">${panel()}</div><div class="stack h-list"><div class="between"><h2>Показатели</h2><span class="mini">Графики за 30 дней</span></div><div id="hCards">${cards()}</div></div></div>`;
+    }else{
+      const message=busy?'Загружаю показатели…':error==='signin'?'Войди в ONE MORE, чтобы увидеть свои показатели Apple Health.':
+        error==='unavailable'?'Показатели доступны в онлайн-версии ONE MORE.':error?trouble:'За последний год пока нет данных Apple Health. Они появятся после синхронизации HealthPipe.';
+      body=`<section class="card pad h-message" role="status">${icon(error==='signin'?'lock':'pulse')}<p>${message}</p>
+        ${error==='signin'?'<button class="primary" data-cloud="panel">Войти</button>':error==='unavailable'?'<a href="https://ealipkin.github.io/ritm-gym/">Открыть ONE MORE</a>':''}</section>`;
+    }
+    target.innerHTML=header+body;
+  }
+  function clear(){
+    version++;sample=chart=null;lastRead=0;busy=false;day='';key='steps';span=7;group=-1;error='signin';paint();
+  }
+  async function load(force=false){
+    if(!root()||busy||(!force&&sample&&Date.now()-lastRead<120000&&sample.today===isoNow()))return;
+    const request=++version;
+    busy=true;error='';paint();
+    try{
+      const res=await RitmCloud.requestHealth();
+      if(version!==request)return;
+      if(!Array.isArray(res?.days)||!Array.isArray(res.workouts))throw Error();
+      const today=isoNow(),first=!sample,cutoff=shift(-364,today);
+      const days=res.days.filter(d=>validDate(d?.date)&&d.date<=today&&d.date>=cutoff&&keys.some(k=>has(d[k])))
+        .sort((a,b)=>a.date.localeCompare(b.date));
+      sample={days,today,lastSync:res.lastSync,workouts:res.workouts.filter(w=>stamp(w?.start)&&has(w.minutes))};
+      lastRead=Date.now();
+      if(days.length&&(first||!last(key))){
+        const recent=days.filter(d=>d.date>=start(7));
+        const useful=['steps','sleep','pulse','resting'].find(k=>recent.filter(d=>has(d[k])).length>=3);
+        choose(useful||keys.find(k=>last(k)?.date>=start(7))||keys.find(k=>last(k)));
+      }
+    }catch(e){
+      if(version!==request)return;
+      if(e.code==='signin'||e.code==='unavailable'){sample=chart=null;error=e.code}
+      else error=e.code==='offline'?'offline':'server';
+    }finally{
+      if(version===request){busy=false;paint()}
+    }
+  }
+  function select(k){
+    if(!Object.hasOwn(metrics,k))return;
+    choose(k);
+    $('#hDetail').innerHTML=panel();
+    for(const b of $$('[data-hkey]'))b.setAttribute('aria-pressed',String(b.dataset.hkey===k));
+    const box=$('#hDetail');
+    if(box.getBoundingClientRect().top<0||box.getBoundingClientRect().top>window.innerHeight/2)box.scrollIntoView({block:'start'});
+    $('#hKey').focus({preventScroll:true});
+  }
+  function mark(el,i){
+    const p=chart.xy[i];
+    day=p.date;
+    const marker=$('#hMark');
+    marker.style.left=p.x+'%';marker.style.setProperty('--mark',p.y+'%');
+    $('#hReading').innerHTML=reading(p);
+    el.setAttribute('aria-valuenow',String(i+1));
+    el.setAttribute('aria-valuetext',`${fmt(p.date,true)}, ${number(p.val,2)} ${metrics[key][2]}`);
+  }
+  function point(e){
+    const el=e.target.closest('#hPlot');
+    if(!el||!chart)return;
+    if(e.type==='pointerdown')el.setPointerCapture(e.pointerId);
+    if(e.type==='pointermove'&&!el.hasPointerCapture(e.pointerId))return;
+    const rect=el.getBoundingClientRect(),x=100*(e.clientX-rect.left)/rect.width;
+    const i=chart.xy.reduce((idx,p,j)=>Math.abs(p.x-x)<Math.abs(chart.xy[idx].x-x)?j:idx,0);
+    if(+el.getAttribute('aria-valuenow')!==i+1)mark(el,i);
+  }
+  function mount(){
+    const el=root();
+    el.onclick=e=>{
+      const b=e.target.closest('button');
+      if(!b)return;
+      const {hkey,hspan,hgroup,hrefresh}=b.dataset;
+      if(hrefresh!==undefined)return load(true);
+      if(hkey)select(hkey);
+      if(hspan){
+        span=Number(hspan);day='';$('#hDetail').innerHTML=panel();
+        $('#hDetail [aria-pressed=true]').focus({preventScroll:true});
+      }
+      if(hgroup!==undefined){
+        group=Number(hgroup);
+        $('#hCards').innerHTML=cards();
+        $('.h-filters [aria-pressed=true]').focus({preventScroll:true});
+      }
+    };
+    el.onchange=e=>{if(e.target.id==='hKey')select(e.target.value)};
+    el.onpointerdown=el.onpointermove=point;
+    el.onkeydown=e=>{
+      if(e.target.id!=='hPlot'||!chart)return;
+      const i=+e.target.getAttribute('aria-valuenow')-1,end=chart.xy.length-1;
+      const next={Home:0,End:end,ArrowRight:i+1,ArrowLeft:i-1,ArrowUp:i+1,ArrowDown:i-1}[e.key];
+      if(has(next)){e.preventDefault();mark(e.target,Math.min(end,Math.max(next,0)))}
+    };
+    paint();return load();
+  }
+  const resume=()=>load(true);
+  window.addEventListener('online',resume);
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)load()});
+  return {view,mount,clear,resume};
 })();
 
 'use strict';
@@ -609,8 +987,9 @@ function render(top=false){
  document.documentElement.classList.toggle('dark',db.dark);
  $('#theme').innerHTML=icon(db.dark?'sun':'moon');
  $('#calendar').textContent=asDate(today()).toLocaleDateString('ru-RU',{weekday:'short',day:'numeric',month:'long'});
- $('#nav').innerHTML=['Зал','План','Журнал','Прогресс'].map((t,i)=>`<button data-go="${i}" class="${i===page?'active':''}" ${i===page?'aria-current="page"':''}>${icon(['gym','plan','book','chart'][i])}${t}</button>`).join('');
- $('#root').innerHTML=[training,plan,journal,progress][page]();
+ $('#nav').innerHTML=['Зал','План','Журнал','Прогресс','Здоровье'].map((t,i)=>`<button data-go="${i}" class="${i===page?'active':''}" ${i===page?'aria-current="page"':''}>${icon(['gym','plan','book','chart','pulse'][i])}${t}</button>`).join('');
+ $('#root').innerHTML=[training,plan,journal,progress,()=>Health.view()][page]();
+ if(page===4)Health.mount();
  if(page===2)paintCloud();
  if(top)window.scrollTo(0,0);
  else $$('details').forEach(e=>{if(collapsed.includes(e.id||e.dataset.ex))e.open=false;else if(open.includes(e.id||e.dataset.ex))e.open=true});
@@ -855,6 +1234,7 @@ const RitmCloud=(()=>{
     storage:'Сохранение на устройстве недоступно. Скачай копию через «Журнал».'
   };
   let auth,api,state='local',running=false,timer,attempt=0,generation=0,rerun=false;
+  let healthOwner,healthVersion=0;
   let collision=null,refreshWhenIdle=false,signature='',formEmail='';
   const pendingKey='ritm.sync.request';
   const synced=()=>db.cloud?.enabled&&db.cloud.project===ritmConfig?.url;
@@ -876,16 +1256,28 @@ const RitmCloud=(()=>{
     }
     const s=$('#syncCaption');if(s)s.textContent=caption;
   }
-  function status(s){state=s;paint()}
+  function status(s){
+    state=s;paint();
+    if(['local','login','denied'].includes(s)||(healthOwner&&healthOwner!==db.cloud?.owner)){
+      healthVersion++;healthOwner=null;
+      if(typeof Health!=='undefined')Health.clear?.()
+    }
+    if(s==='synced'&&healthOwner!==db.cloud.owner){
+      healthOwner=db.cloud.owner;
+      if(typeof Health!=='undefined')Health.resume?.()
+    }
+  }
   function schedule(ms=500){
     clearTimeout(timer);
     if(!synced()||!writeOK)return;
     timer=setTimeout(()=>run(),ms)
   }
+  function accessError(e){
+    if(e?.name==='AuthSessionMissingError'||['login','session_expired','session_not_found','refresh_token_not_found','refresh_token_already_used'].includes(e?.code))return 'login';
+    if(['denied','user_banned'].includes(e?.code))return 'denied'
+  }
   function fail(e){
-    if(e?.name==='AuthSessionMissingError'||['session_expired','session_not_found','refresh_token_not_found','refresh_token_already_used'].includes(e?.code))return status('login');
-    if(e?.code==='user_banned')return status('denied');
-    const type=['invalid','denied','setup','login','storage'].includes(e?.code)?e.code:navigator.onLine?'network':'offline';
+    const type=accessError(e)||(['invalid','setup','storage'].includes(e?.code)?e.code:navigator.onLine?'network':'offline');
     status(type);
     if(type==='network')schedule(Math.min(180000,4000*2**Math.min(6,attempt++)))
   }
@@ -918,16 +1310,47 @@ const RitmCloud=(()=>{
     if(!writeOK||localStorage.getItem(storageKey)!==lastRaw)throw new RitmSync.SyncError('storage');
     if(db.edit)throw new RitmSync.SyncError('edit')
   }
-  async function sessionFor(g,owner,refresh=false){
-    guard(g);
+  async function sessionFor(check,owner,refresh=false){
+    check();
     const {data,error}=refresh?await auth.refreshSession():await auth.getSession();
-    guard(g);
+    check();
     // A transient refresh failure also returns a null session. Let fail() retry it.
     if(error)throw error;
     const session=data?.session;
     if(!session?.access_token||!session.user?.id)throw new RitmSync.SyncError('login');
     if(owner&&owner!==session.user.id)throw new RitmSync.SyncError('denied');
     return session
+  }
+  async function withRetry(session,check,action){
+    try{return await action(session)}
+    catch(e){
+      if(e?.code!=='login')throw e;
+      // Another tab or the SDK may already have rotated the token. Retry once.
+      let next=await sessionFor(check,session.user.id);
+      if(next.access_token===session.access_token)next=await sessionFor(check,session.user.id,true);
+      return action(next)
+    }
+  }
+  async function requestHealth(){
+    if(!activeSite||!auth||!api)throw new RitmSync.SyncError('unavailable');
+    const version=healthVersion,owner=db.cloud?.owner;
+    if(!synced()||!owner)throw new RitmSync.SyncError('signin');
+    if(!navigator.onLine)throw new RitmSync.SyncError('offline');
+    // Diary edits don't invalidate a read. Sign-out, even mid-request, does.
+    const check=()=>{
+      if(version!==healthVersion||!synced()||db.cloud.owner!==owner)throw new RitmSync.SyncError('login')
+    };
+    try{
+      const session=await sessionFor(check,owner);
+      const result=await withRetry(session,check,api.readHealth);
+      check();
+      return result
+    }catch(e){
+      if(version!==healthVersion)throw new RitmSync.SyncError('signin');
+      const access=accessError(e);
+      if(access){status(access);throw new RitmSync.SyncError('signin')}
+      throw new RitmSync.SyncError(!navigator.onLine?'offline':e?.code==='setup'?'unavailable':'server')
+    }
   }
   async function run(resolve){
     if(!synced())return;
@@ -938,20 +1361,11 @@ const RitmCloud=(()=>{
     const g=generation;
     try{
       status('loading');
-      const session=await sessionFor(g,db.cloud.owner);
-      const exchange=current=>RitmSync.exchange({
-        remote:api,session:current,getLocal:()=>db,base:db.cloud.base,validate:validateData,guard:()=>guard(g),resolve
-      });
-      let result;
-      try{result=await exchange(session)}
-      catch(e){
-        if(e?.code!=='login')throw e;
-        // A 401 can arrive after the phone wakes up. Another tab or the SDK
-        // may already have rotated the token. Retry the full read/merge once.
-        let next=await sessionFor(g,session.user.id);
-        if(next.access_token===session.access_token)next=await sessionFor(g,session.user.id,true);
-        result=await exchange(next)
-      }
+      const check=()=>guard(g);
+      const session=await sessionFor(check,db.cloud.owner);
+      const result=await withRetry(session,check,current=>RitmSync.exchange({
+        remote:api,session:current,getLocal:()=>db,base:db.cloud.base,validate:validateData,guard:check,resolve
+      }));
       guard(g);
       if(result.conflicts){
         collision={...result,choices:{}};status('conflict');return
@@ -1095,6 +1509,11 @@ const RitmCloud=(()=>{
       flowType:'pkce',detectSessionInUrl:false,autoRefreshToken:true,persistSession:true,
       storageKey:authKey,storage});
     api=RitmSync.transport(ritmConfig);signature=digest();afterLocalSave=onSave;
+    auth.onAuthStateChange?.((event,session)=>{
+      if(!synced())return;
+      if(event==='SIGNED_OUT')status('login');
+      else if(session?.user?.id&&db.cloud.owner&&session.user.id!==db.cloud.owner)status('denied')
+    });
     document.addEventListener('click',e=>{
       const b=e.target.closest('button[data-cloud]');if(!b)return;
       const a=b.dataset.cloud;
@@ -1143,7 +1562,7 @@ const RitmCloud=(()=>{
     }).catch(e=>{if(synced())fail(e);else status('login')});
   }
   function historyReplace(){window.history.replaceState(null,'',liveSite)}
-  return {start}
+  return {start,requestHealth}
 })();
 
 RitmCloud.start();

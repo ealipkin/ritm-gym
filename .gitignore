@@ -27,3 +27,7 @@
 !/sync.js
 !/merge.test.mjs
 !/sync.test.mjs
+!/health.js
+!/health.css
+!/health.test.mjs
+!/health-cloud.test.mjs

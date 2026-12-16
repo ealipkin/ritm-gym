@@ -1,4 +1,4 @@
-const prefix='ritm-gym-page-',cacheKey=prefix+'11037485a957';
+const prefix='ritm-gym-page-',cacheKey=prefix+'8136833af22b';
 const indexURL=new URL('index.html',self.registration.scope).href;
 self.addEventListener('install',event=>event.waitUntil((async()=>{
  const cache=await caches.open(cacheKey);

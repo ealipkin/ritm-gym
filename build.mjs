@@ -26,8 +26,8 @@ const sdk=buildSync({
 const licenses=['@supabase/auth-js/LICENSE','tslib/LICENSE.txt'].map(x=>read('node_modules/'+x)).join('\n').replace(/\r\n?/g,'\n');
 function renderPage(config,archive){
   const script=[config?'/*\n'+licenses+'\n*/\n'+sdk:'','const ritmConfig='+JSON.stringify(config)+';',
-    read('merge.js'),read('sync.js'),read('app.js'),read('cloud.js'),'RitmCloud.start();'].join('\n');
-  const html=read('layout.html').replace('/*STYLE*/',()=>read('style.css')+'\n'+read('cloud.css'))
+    read('merge.js'),read('sync.js'),read('health.js'),read('app.js'),read('cloud.js'),'RitmCloud.start();'].join('\n');
+  const html=read('layout.html').replace('/*STYLE*/',()=>['style.css','cloud.css','health.css'].map(read).join('\n'))
     .replace('<!--LOGO-->',()=>logo)
     .replace('@@ICON@@',()=>encodeURIComponent(logo))
     .replace('@@TOUCH_ICON@@',()=>config?'apple-touch-icon.png':'data:image/png;base64,'+touchIcon.toString('base64'))

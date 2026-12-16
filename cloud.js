@@ -17,6 +17,7 @@ const RitmCloud=(()=>{
     storage:'Сохранение на устройстве недоступно. Скачай копию через «Журнал».'
   };
   let auth,api,state='local',running=false,timer,attempt=0,generation=0,rerun=false;
+  let healthOwner,healthVersion=0;
   let collision=null,refreshWhenIdle=false,signature='',formEmail='';
   const pendingKey='ritm.sync.request';
   const synced=()=>db.cloud?.enabled&&db.cloud.project===ritmConfig?.url;
@@ -38,16 +39,28 @@ const RitmCloud=(()=>{
     }
     const s=$('#syncCaption');if(s)s.textContent=caption;
   }
-  function status(s){state=s;paint()}
+  function status(s){
+    state=s;paint();
+    if(['local','login','denied'].includes(s)||(healthOwner&&healthOwner!==db.cloud?.owner)){
+      healthVersion++;healthOwner=null;
+      if(typeof Health!=='undefined')Health.clear?.()
+    }
+    if(s==='synced'&&healthOwner!==db.cloud.owner){
+      healthOwner=db.cloud.owner;
+      if(typeof Health!=='undefined')Health.resume?.()
+    }
+  }
   function schedule(ms=500){
     clearTimeout(timer);
     if(!synced()||!writeOK)return;
     timer=setTimeout(()=>run(),ms)
   }
+  function accessError(e){
+    if(e?.name==='AuthSessionMissingError'||['login','session_expired','session_not_found','refresh_token_not_found','refresh_token_already_used'].includes(e?.code))return 'login';
+    if(['denied','user_banned'].includes(e?.code))return 'denied'
+  }
   function fail(e){
-    if(e?.name==='AuthSessionMissingError'||['session_expired','session_not_found','refresh_token_not_found','refresh_token_already_used'].includes(e?.code))return status('login');
-    if(e?.code==='user_banned')return status('denied');
-    const type=['invalid','denied','setup','login','storage'].includes(e?.code)?e.code:navigator.onLine?'network':'offline';
+    const type=accessError(e)||(['invalid','setup','storage'].includes(e?.code)?e.code:navigator.onLine?'network':'offline');
     status(type);
     if(type==='network')schedule(Math.min(180000,4000*2**Math.min(6,attempt++)))
   }
@@ -80,16 +93,47 @@ const RitmCloud=(()=>{
     if(!writeOK||localStorage.getItem(storageKey)!==lastRaw)throw new RitmSync.SyncError('storage');
     if(db.edit)throw new RitmSync.SyncError('edit')
   }
-  async function sessionFor(g,owner,refresh=false){
-    guard(g);
+  async function sessionFor(check,owner,refresh=false){
+    check();
     const {data,error}=refresh?await auth.refreshSession():await auth.getSession();
-    guard(g);
+    check();
     // A transient refresh failure also returns a null session. Let fail() retry it.
     if(error)throw error;
     const session=data?.session;
     if(!session?.access_token||!session.user?.id)throw new RitmSync.SyncError('login');
     if(owner&&owner!==session.user.id)throw new RitmSync.SyncError('denied');
     return session
+  }
+  async function withRetry(session,check,action){
+    try{return await action(session)}
+    catch(e){
+      if(e?.code!=='login')throw e;
+      // Another tab or the SDK may already have rotated the token. Retry once.
+      let next=await sessionFor(check,session.user.id);
+      if(next.access_token===session.access_token)next=await sessionFor(check,session.user.id,true);
+      return action(next)
+    }
+  }
+  async function requestHealth(){
+    if(!activeSite||!auth||!api)throw new RitmSync.SyncError('unavailable');
+    const version=healthVersion,owner=db.cloud?.owner;
+    if(!synced()||!owner)throw new RitmSync.SyncError('signin');
+    if(!navigator.onLine)throw new RitmSync.SyncError('offline');
+    // Diary edits don't invalidate a read. Sign-out, even mid-request, does.
+    const check=()=>{
+      if(version!==healthVersion||!synced()||db.cloud.owner!==owner)throw new RitmSync.SyncError('login')
+    };
+    try{
+      const session=await sessionFor(check,owner);
+      const result=await withRetry(session,check,api.readHealth);
+      check();
+      return result
+    }catch(e){
+      if(version!==healthVersion)throw new RitmSync.SyncError('signin');
+      const access=accessError(e);
+      if(access){status(access);throw new RitmSync.SyncError('signin')}
+      throw new RitmSync.SyncError(!navigator.onLine?'offline':e?.code==='setup'?'unavailable':'server')
+    }
   }
   async function run(resolve){
     if(!synced())return;
@@ -100,20 +144,11 @@ const RitmCloud=(()=>{
     const g=generation;
     try{
       status('loading');
-      const session=await sessionFor(g,db.cloud.owner);
-      const exchange=current=>RitmSync.exchange({
-        remote:api,session:current,getLocal:()=>db,base:db.cloud.base,validate:validateData,guard:()=>guard(g),resolve
-      });
-      let result;
-      try{result=await exchange(session)}
-      catch(e){
-        if(e?.code!=='login')throw e;
-        // A 401 can arrive after the phone wakes up. Another tab or the SDK
-        // may already have rotated the token. Retry the full read/merge once.
-        let next=await sessionFor(g,session.user.id);
-        if(next.access_token===session.access_token)next=await sessionFor(g,session.user.id,true);
-        result=await exchange(next)
-      }
+      const check=()=>guard(g);
+      const session=await sessionFor(check,db.cloud.owner);
+      const result=await withRetry(session,check,current=>RitmSync.exchange({
+        remote:api,session:current,getLocal:()=>db,base:db.cloud.base,validate:validateData,guard:check,resolve
+      }));
       guard(g);
       if(result.conflicts){
         collision={...result,choices:{}};status('conflict');return
@@ -257,6 +292,11 @@ const RitmCloud=(()=>{
       flowType:'pkce',detectSessionInUrl:false,autoRefreshToken:true,persistSession:true,
       storageKey:authKey,storage});
     api=RitmSync.transport(ritmConfig);signature=digest();afterLocalSave=onSave;
+    auth.onAuthStateChange?.((event,session)=>{
+      if(!synced())return;
+      if(event==='SIGNED_OUT')status('login');
+      else if(session?.user?.id&&db.cloud.owner&&session.user.id!==db.cloud.owner)status('denied')
+    });
     document.addEventListener('click',e=>{
       const b=e.target.closest('button[data-cloud]');if(!b)return;
       const a=b.dataset.cloud;
@@ -305,5 +345,5 @@ const RitmCloud=(()=>{
     }).catch(e=>{if(synced())fail(e);else status('login')});
   }
   function historyReplace(){window.history.replaceState(null,'',liveSite)}
-  return {start}
+  return {start,requestHealth}
 })();

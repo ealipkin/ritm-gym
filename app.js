@@ -241,8 +241,9 @@ function render(top=false){
  document.documentElement.classList.toggle('dark',db.dark);
  $('#theme').innerHTML=icon(db.dark?'sun':'moon');
  $('#calendar').textContent=asDate(today()).toLocaleDateString('ru-RU',{weekday:'short',day:'numeric',month:'long'});
- $('#nav').innerHTML=['Зал','План','Журнал','Прогресс'].map((t,i)=>`<button data-go="${i}" class="${i===page?'active':''}" ${i===page?'aria-current="page"':''}>${icon(['gym','plan','book','chart'][i])}${t}</button>`).join('');
- $('#root').innerHTML=[training,plan,journal,progress][page]();
+ $('#nav').innerHTML=['Зал','План','Журнал','Прогресс','Здоровье'].map((t,i)=>`<button data-go="${i}" class="${i===page?'active':''}" ${i===page?'aria-current="page"':''}>${icon(['gym','plan','book','chart','pulse'][i])}${t}</button>`).join('');
+ $('#root').innerHTML=[training,plan,journal,progress,()=>Health.view()][page]();
+ if(page===4)Health.mount();
  if(page===2)paintCloud();
  if(top)window.scrollTo(0,0);
  else $$('details').forEach(e=>{if(collapsed.includes(e.id||e.dataset.ex))e.open=false;else if(open.includes(e.id||e.dataset.ex))e.open=true});

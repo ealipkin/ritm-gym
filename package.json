@@ -3,7 +3,7 @@
   "private": true,
   "scripts": {
     "build": "node build.mjs",
-    "test": "node test.mjs && node merge.test.mjs && node sync.test.mjs"
+    "test": "node test.mjs && node merge.test.mjs && node sync.test.mjs && node health-cloud.test.mjs && node health.test.mjs"
   },
   "dependencies": {
     "@supabase/auth-js": "2.120.0"
